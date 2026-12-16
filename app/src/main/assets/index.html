@@ -45,6 +45,8 @@ html,body{margin:0;background:var(--bg);color:var(--ink);font-family:"Hiragino S
 .job{max-width:560px;margin:4px auto 0;font-size:11px;opacity:.85;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 /* イベント */
 .ev{background:#fff;border-radius:18px;padding:18px 16px;margin-top:12px;box-shadow:0 1px 0 var(--line)}
+.scene{margin:-18px -16px 12px;border-radius:18px 18px 0 0;overflow:hidden;line-height:0}.scene svg{width:100%;height:auto;display:block}
+.end .scene{margin:-22px -18px 14px}
 .ev .tag{font-size:12px;font-weight:800;color:var(--pri)}
 .ev h2{font-size:20px;margin:4px 0 8px;line-height:1.4}
 .ev p{margin:0;font-size:15px;line-height:1.8;white-space:pre-wrap}
@@ -159,6 +161,7 @@ html,body{margin:0;background:var(--bg);color:var(--ink);font-family:"Hiragino S
 <section class="scr" id="s-end">
   <div class="wrap">
     <div class="end">
+      <div class="scene" id="eScene"></div>
       <div class="lb">60歳のあなたの資産</div>
       <div class="inc" id="eInc"></div>
       <div class="ttl" id="eTtl"></div>
@@ -184,6 +187,7 @@ html,body{margin:0;background:var(--bg);color:var(--ink);font-family:"Hiragino S
 <section class="scr" id="s-clear">
   <div class="wrap">
     <div class="end" style="padding:30px 18px">
+      <div class="scene" id="cScene"></div>
       <div style="font-size:54px">🎉</div>
       <div style="font-size:15px;font-weight:900;letter-spacing:.2em;color:#ffd54f">GAME CLEAR</div>
       <div class="inc" style="font-size:clamp(30px,9vw,44px);margin-top:6px">資産1億円 達成！</div>
@@ -222,9 +226,9 @@ function newState(){
 
 /* ========== 途中から ========== */
 const MIDJOBS = [
-  ['大手企業の正社員', 'big', 550], ['中堅企業の正社員', 'mid', 450], ['中小企業の正社員', 'small', 380], ['外資系企業', 'gaishi', 750],
-  ['公務員', 'stable', 480], ['ITベンチャー', 'mid', 480], ['コンサルティングファーム', 'consul', 900], ['会社経営・自営業', 'owner', 600],
-  ['派遣・契約社員', 'small', 300], ['フリーター・アルバイト', 'freeter', 200], ['ブラック企業（激務）', 'black', 330],
+  ['大手企業の正社員', 'big', 550, 2000], ['中堅企業の正社員', 'mid', 450, 1500], ['中小企業の正社員', 'small', 380, 1200], ['外資系企業', 'gaishi', 750, 3000],
+  ['公務員', 'stable', 480, 1200], ['ITベンチャー', 'mid', 480, 2000], ['コンサルティングファーム', 'consul', 900, 3000], ['会社経営・自営業', 'owner', 600, 3000],
+  ['派遣・契約社員', 'small', 300, 600], ['フリーター・アルバイト', 'freeter', 200, 400], ['ブラック企業（激務）', 'black', 330, 700],
 ];
 let MODE = 'full', MID = null;
 $('mJob').innerHTML = MIDJOBS.map((j, i) => `<option value="${i}">${j[0]}</option>`).join('');
@@ -234,7 +238,7 @@ function midView(){
   $('mMonV').textContent = yen(+$('mMon').value);
 }
 ['mAge', 'mInc', 'mMon'].forEach(id => $(id).oninput = midView);
-$('mJob').onchange = () => { const j = MIDJOBS[+$('mJob').value]; $('mInc').value = j[2] + (+$('mAge').value - 30) * 10; midView(); };
+$('mJob').onchange = () => { const j = MIDJOBS[+$('mJob').value]; $('mInc').max = j[3]; $('mInc').value = Math.min(j[3], j[2] + (+$('mAge').value - 30) * 10); midView(); };
 function applyMid(){
   const {age, job, inc, money} = MID;
   const [name, kind] = MIDJOBS[job];
@@ -257,7 +261,7 @@ function applyMid(){
   }
   S.incomes.push([age, inc]); S.assets.push([age, money]);
 }
-$('startMid').onclick = () => { $('mAge').value = 30; $('mJob').value = 0; $('mInc').value = 550; $('mMon').value = 300; midView(); show('s-mid'); };
+$('startMid').onclick = () => { $('mAge').value = 30; $('mJob').value = 0; $('mInc').max = MIDJOBS[0][3]; $('mInc').value = 550; $('mMon').value = 300; midView(); show('s-mid'); };
 $('midBack').onclick = () => show('s-title');
 $('midGo').onclick = () => { MODE = 'mid'; MID = {age: +$('mAge').value, job: +$('mJob').value, inc: +$('mInc').value, money: +$('mMon').value}; qi = 0; ans = {}; drawQ(); show('s-quiz'); };
 
@@ -527,8 +531,8 @@ E({id: 'e_black', age: 24, stage: '社会人', title: 'もう限界かもしれ�
   ]});
 E({id: 'e_freeter', age: 24, stage: 'フリーター', title: 'このままでいいのか？', when: () => S.kind === 'freeter', text: () => 'バイトの掛け持ちで生活はできる。でも、同級生のSNSがまぶしい。',
   choices: () => [
-    {label: '職業訓練に通ってスキルをつける', req: {act: 35}, go: () => { const ch = setJob('派遣社員（事務）', 'small', 280); log('職業訓練を経て派遣社員に'); return {t: '半年の訓練でPCスキルを習得。派遣社員として働きはじめた。', e: {spec: 10, ri: 4}, extra: ch, ok: 1}; }},
-    {label: '独学でプログラミングを学ぶ', req: {ri: 45}, go: () => { const ch = setJob('受託開発会社のエンジニア', 'small', 320); log('独学でエンジニアに'); if (S.genre !== 'it') S.genre = 'it'; return {t: '毎晩コードを書き続け、小さな開発会社に採用された！', e: {spec: 12, ri: 5, act: 4}, extra: ch, ok: 1}; }},
+    {label: '職業訓練に通ってスキルをつける', req: {act: 35}, go: () => { const ch = setJob('派遣社員（事務）', 'small', Math.max(Math.round(S.income * 1.05), 280)); log('職業訓練を経て派遣社員に'); return {t: '半年の訓練でPCスキルを習得。派遣社員として働きはじめた。', e: {spec: 10, ri: 4}, extra: ch, ok: 1}; }},
+    {label: '独学でプログラミングを学ぶ', req: {ri: 45}, go: () => { const ch = setJob('受託開発会社のエンジニア', 'small', Math.max(Math.round(S.income * 1.1), 320)); log('独学でエンジニアに'); if (S.genre !== 'it') S.genre = 'it'; return {t: '毎晩コードを書き続け、小さな開発会社に採用された！', e: {spec: 12, ri: 5, act: 4}, extra: ch, ok: 1}; }},
     {label: '今は気楽に生きる', go: () => ({t: '自由な時間でゲームと昼寝。でも貯金は増えない。', e: {mind: 3, act: -3}})},
   ]});
 E({id: 'e_style', age: 24, stage: '社会人2年目', title: '仕事に慣れてきた。どう働く？', when: () => staff() && S.kind !== 'freeter', text: () => '仕事の要領がわかってきた。ここからの働き方で差がつく。',
@@ -605,23 +609,23 @@ E({id: 'c_gekimu', age: 28, stage: 'コンサル1年目', title: '炎上プロ�
 E({id: 'c_promo', age: 30, stage: 'コンサル3年目', title: '昇進の評価会議', when: isConsul, text: () => '今期の評価で、マネージャーに上がれるかが決まる。',
   choices: () => [
     {label: '大型案件の受注に貢献して猛アピール', req: {com: 45}, odds: () => chance(S.p.spec + S.p.com, 110, 30), go: () => R() < chance(S.p.spec + S.p.com, 110, 30)
-      ? (log('コンサルでマネージャーに昇進'), {t: 'マネージャーに昇進！ 年収は大台を突破した。', e: {mind: 5}, extra: setJob('外資系コンサル（マネージャー）', 'consul', 1100), ok: 1})
-      : ({t: '今回は見送り。それでもシニアコンサルとして昇給した。', e: {mind: -3}, extra: setJob('外資系コンサル（シニア）', 'consul', 880), ok: 0})},
+      ? (log('コンサルでマネージャーに昇進'), {t: 'マネージャーに昇進！ 年収は大台を突破した。', e: {mind: 5}, extra: setJob('外資系コンサル（マネージャー）', 'consul', Math.max(Math.round(S.income * 1.25), 1100)), ok: 1})
+      : ({t: '今回は見送り。それでもシニアコンサルとして昇給した。', e: {mind: -3}, extra: setJob('外資系コンサル（シニア）', 'consul', Math.max(Math.round(S.income * 1.08), 880)), ok: 0})},
     {label: '目の前の仕事で着実に成果を出す', odds: () => chance(S.p.spec, 55, 25), go: () => R() < chance(S.p.spec, 55, 25)
-      ? (log('コンサルでマネージャーに昇進'), {t: '堅実な仕事ぶりが評価され、マネージャーに昇進！', e: {mind: 4}, extra: setJob('外資系コンサル（マネージャー）', 'consul', 1050), ok: 1})
-      : ({t: 'シニアコンサルに昇格。マネージャーまであと一歩。', extra: setJob('外資系コンサル（シニア）', 'consul', 850), ok: 0})},
+      ? (log('コンサルでマネージャーに昇進'), {t: '堅実な仕事ぶりが評価され、マネージャーに昇進！', e: {mind: 4}, extra: setJob('外資系コンサル（マネージャー）', 'consul', Math.max(Math.round(S.income * 1.2), 1050)), ok: 1})
+      : ({t: 'シニアコンサルに昇格。マネージャーまであと一歩。', extra: setJob('外資系コンサル（シニア）', 'consul', Math.max(Math.round(S.income * 1.05), 850)), ok: 0})},
   ]});
 E({id: 'c_next', age: 32, stage: 'コンサル5年目', title: 'コンサルの経験を武器に、次の一手', when: isConsul, text: () => 'コンサルでの経験を積んだあなたに、いろんな道からの誘いが届きはじめた。',
   choices: () => [
-    {label: 'ファームに残ってパートナーを目指す', go: () => { const m = S.income >= 1000; log('ファームに残りさらに上を目指す'); return {t: m ? 'シニアマネージャーに昇進。年収はさらに上がった。' : 'マネージャーに昇進！ ついに大台に乗った。', e: {spec: 5, hp: -5}, extra: setJob(m ? '外資系コンサル（シニアマネージャー）' : '外資系コンサル（マネージャー）', 'consul', m ? 1400 : 1050), ok: 1}; }},
+    {label: 'ファームに残ってパートナーを目指す', go: () => { const m = S.income >= 1000; log('ファームに残りさらに上を目指す'); return {t: m ? 'シニアマネージャーに昇進。年収はさらに上がった。' : 'マネージャーに昇進！ ついに大台に乗った。', e: {spec: 5, hp: -5}, extra: setJob(m ? '外資系コンサル（シニアマネージャー）' : '外資系コンサル（マネージャー）', 'consul', m ? Math.max(Math.round(S.income * 1.25), 1400) : Math.max(Math.round(S.income * 1.15), 1050)), ok: 1}; }},
     {label: '戦略コンサルへステップアップ', req: {spec: 55}, odds: () => chance((S.p.bun + S.p.ri) / 2 + S.p.spec / 2, 90, 30), go: () => R() < chance((S.p.bun + S.p.ri) / 2 + S.p.spec / 2, 90, 30)
-      ? (log('戦略コンサルに転職'), {t: '戦略コンサルに転職！ 経営トップと向き合う仕事が始まった。', e: {spec: 6}, extra: setJob('戦略コンサルティングファーム', 'consul', 1450), ok: 1})
+      ? (log('戦略コンサルに転職'), {t: '戦略コンサルに転職！ 経営トップと向き合う仕事が始まった。', e: {spec: 6}, extra: setJob('戦略コンサルティングファーム', 'consul', Math.max(Math.round(S.income * 1.3), 1450)), ok: 1})
       : ({t: 'ケース面接で撃沈。今のファームでもう一度経験を積む。', e: {mind: -3}, extra: setJob('外資系コンサル（マネージャー）', 'consul', Math.max(S.income, 1000)), ok: 0})},
-    {label: '事業会社の経営企画へ', sub: 'ワークライフバランスも重視', go: () => { log('事業会社の経営企画部長に'); return {t: '大手企業の経営企画部へ。コンサル時代の経験がそのまま活きる。', e: {mind: 10, hp: 6}, extra: setJob('大手企業 経営企画部', 'big', 1000), ok: 1}; }},
+    {label: '事業会社の経営企画へ', sub: 'ワークライフバランスも重視', go: () => { log('事業会社の経営企画部長に'); return {t: '大手企業の経営企画部へ。コンサル時代の経験がそのまま活きる。', e: {mind: 10, hp: 6}, extra: setJob('大手企業 経営企画部', 'big', Math.max(Math.round(S.income * 1), 1000)), ok: 1}; }},
     {label: 'PEファンドに挑戦', req: {ri: 60}, odds: () => chance(S.p.ri + S.p.spec, 135, 30, .03, .7), go: () => R() < chance(S.p.ri + S.p.spec, 135, 30, .03, .7)
-      ? (log('PEファンドに転職'), {t: 'PEファンドに転職！ 投資先の企業価値を高める、金融と経営の最前線だ。', e: {spec: 8}, extra: setJob('PEファンド', 'consul', 1900), ok: 1})
+      ? (log('PEファンドに転職'), {t: 'PEファンドに転職！ 投資先の企業価値を高める、金融と経営の最前線だ。', e: {spec: 8}, extra: setJob('PEファンド', 'consul', Math.max(Math.round(S.income * 1.4), 1900)), ok: 1})
       : ({t: '狭き門だった。ファームに残って経験を重ねる。', e: {mind: -3}, extra: setJob('外資系コンサル（マネージャー）', 'consul', Math.max(S.income, 980)), ok: 0})},
-    {label: 'フリーコンサルとして独立', req: {act: 50}, go: () => { const ok = R() < chance(S.p.com + S.p.spec, 100, 30); log('フリーコンサルとして独立'); return ok ? {t: '人脈から案件が次々と舞い込んだ。月単価100万円超え！', e: {act: 5, mind: 4}, extra: setJob('フリーランスコンサルタント', 'consul', 1350), ok: 1} : {t: '最初の半年は案件が途切れがち。それでも会社員時代と同じくらいは稼げた。', e: {mind: -4}, extra: setJob('フリーランスコンサルタント', 'consul', 900), ok: 0}; }},
+    {label: 'フリーコンサルとして独立', req: {act: 50}, go: () => { const ok = R() < chance(S.p.com + S.p.spec, 100, 30); log('フリーコンサルとして独立'); return ok ? {t: '人脈から案件が次々と舞い込んだ。月単価100万円超え！', e: {act: 5, mind: 4}, extra: setJob('フリーランスコンサルタント', 'consul', Math.max(Math.round(S.income * 1.3), 1350)), ok: 1} : {t: '最初の半年は案件が途切れがち。それでも会社員時代と同じくらいは稼げた。', e: {mind: -4}, extra: setJob('フリーランスコンサルタント', 'consul', Math.max(Math.round(S.income * 0.9), 900)), ok: 0}; }},
   ]});
 
 /* ---- コンサル以外のルート ---- */
@@ -656,13 +660,13 @@ E({id: 'n_manager', age: 34, stage: '34歳', title: 'キャリアの方向性を
   choices: () => [
     {label: '管理職になる', req: {com: 50}, go: () => { log('管理職に昇進'); const up = {gaishi: 1.35, big: 1.25, stable: 1.1}[S.kind] || 1.15; return {t: 'チームを率いる立場に。責任は重いが、年収も上がった。', e: {mind: -4, com: 3, income: Math.round(S.income * (up - 1))}}; }},
     {label: 'スペシャリストの道を極める', req: {spec: 55}, go: () => { log('スペシャリストの道へ'); return {t: '専門性を武器に、社内外から頼られる存在に。', e: {spec: 6, income: Math.round(S.income * .15)}}; }},
-    {label: '起業する', req: {act: 65}, go: () => { const ok = R() < chance(S.p.act + S.p.spec + S.p.com, 160, 40, .1, .6); log(ok ? '起業して成功' : '起業するも苦戦'); return ok ? {t: '会社は急成長！ 役員報酬で年収は一気に跳ね上がった。', e: {act: 5}, extra: setJob('自分の会社（代表取締役）', 'owner', 1600), ok: 1} : {t: '資金繰りに苦しむ日々。役員報酬は最低限に…。', e: {mind: -6, money: -200}, extra: setJob('自分の会社（代表取締役）', 'owner', 350), ok: 0}; }},
+    {label: '起業する', req: {act: 65}, go: () => { const ok = R() < chance(S.p.act + S.p.spec + S.p.com, 160, 40, .1, .6); log(ok ? '起業して成功' : '起業するも苦戦'); return ok ? {t: '会社は急成長！ 役員報酬で年収は一気に跳ね上がった。', e: {act: 5}, extra: setJob('自分の会社（代表取締役）', 'owner', Math.max(Math.round(S.income * 1.2), 1600)), ok: 1} : {t: '資金繰りに苦しむ日々。役員報酬は最低限に…。', e: {mind: -6, money: -200}, extra: setJob('自分の会社（代表取締役）', 'owner', 350), ok: 0}; }},
     {label: '今のまま現場で働く', go: () => ({t: '肩書きより、今の働き方を大事にした。', e: {mind: 5, income: 15}})},
   ]});
 E({id: 'n_bottom', age: 31, stage: '31歳', title: '人生を立て直すラストチャンス', when: () => S.kind === 'freeter' || S.kind === 'black', text: () => '30代に入っても、生活は苦しいまま。何かを変えなければ。',
   choices: () => [
-    {label: '転職エージェントに相談してみる', go: () => { log('エージェントに相談して正社員に'); S.flags.agentBottom = 1; return {t: '「未経験可」の求人を紹介してもらい、面接対策も手伝ってもらえた。\n正社員として採用！', e: {com: 5, bun: 3, mind: 6}, extra: setJob('中堅企業の正社員', 'mid', 380), ok: 1}; }},
-    {label: '自力で求人を探す', go: () => R() < .35 ? (log('自力で正社員に'), {t: '数十社に応募し、ようやく1社から内定。', e: {mind: 4}, extra: setJob('中小企業の正社員', 'small', 320), ok: 1}) : ({t: '書類選考で落ち続けた…。', e: {mind: -8}, ok: 0})},
+    {label: '転職エージェントに相談してみる', go: () => { log('エージェントに相談して正社員に'); S.flags.agentBottom = 1; return {t: '「未経験可」の求人を紹介してもらい、面接対策も手伝ってもらえた。\n正社員として採用！', e: {com: 5, bun: 3, mind: 6}, extra: setJob('中堅企業の正社員', 'mid', Math.max(Math.round(S.income * 1.1), 380)), ok: 1}; }},
+    {label: '自力で求人を探す', go: () => R() < .35 ? (log('自力で正社員に'), {t: '数十社に応募し、ようやく1社から内定。', e: {mind: 4}, extra: setJob('中小企業の正社員', 'small', Math.max(Math.round(S.income * 1.05), 320)), ok: 1}) : ({t: '書類選考で落ち続けた…。', e: {mind: -8}, ok: 0})},
     {label: 'このまま流れに身をまかせる', go: () => ({t: '大きな変化はないまま、日々が過ぎていく。', e: {mind: -3}})},
   ]});
 
@@ -690,10 +694,10 @@ E({id: 'm_kids', age: 38, stage: '38歳', title: '子どもの教育方針', whe
 E({id: 'c40', age: 40, stage: '40歳', title: 'コンサルの次のステージ', when: () => isConsul() && S.flags.consulAge && S.flags.consulAge <= 34, text: () => `${S.job.name}で年収${S.income.toLocaleString()}万円。40歳を迎え、キャリアの集大成をどこで迎えるかを考えはじめた。`,
   choices: () => [
     {label: 'パートナー（共同経営者）を目指す', req: {com: 55}, odds: () => chance(S.p.com + S.p.spec, 130, 30, .1, .8), go: () => R() < chance(S.p.com + S.p.spec, 130, 30, .1, .8)
-      ? (log('ファームのパートナーに就任'), {t: 'パートナーに就任！ 自分の名前で大型案件を取ってくる立場になった。', e: {mind: 5, hp: -6}, extra: setJob('コンサルティングファーム（パートナー）', 'consul', 2800), ok: 1})
+      ? (log('ファームのパートナーに就任'), {t: 'パートナーに就任！ 自分の名前で大型案件を取ってくる立場になった。', e: {mind: 5, hp: -6}, extra: setJob('コンサルティングファーム（パートナー）', 'consul', Math.max(Math.round(S.income * 1.5), 2800)), ok: 1})
       : ({t: 'パートナーへの道は遠かった。それでもディレクターとして高待遇は続く。', e: {mind: -4}, extra: setJob('コンサルティングファーム（ディレクター）', 'consul', Math.max(S.income, 1600)), ok: 0})},
     {label: '事業会社のCxOに転身', go: () => (log('事業会社のCxOに転身'), {t: '上場企業の執行役員に。コンサル時代の経験で、会社の変革をリードする。', e: {mind: 8, hp: 4}, extra: setJob('上場企業 執行役員（CxO）', 'big', Math.max(1800, S.income)), ok: 1})},
-    {label: 'スタートアップを起業', req: {act: 50}, go: () => { const ok = R() < chance(S.p.act + S.p.spec + S.p.com, 170, 40, .15, .65); log(ok ? 'スタートアップを起業し急成長' : 'スタートアップを起業するも苦戦'); S.flags.startup = 1; return ok ? {t: '資金調達に成功し、会社は急成長！', e: {act: 5}, extra: setJob('自分の会社（代表取締役）', 'owner', 1500), ok: 1} : {t: '理想と現実の差に苦しむ。役員報酬は最低限に…。', e: {mind: -6, money: -300}, extra: setJob('自分の会社（代表取締役）', 'owner', 400), ok: 0}; }},
+    {label: 'スタートアップを起業', req: {act: 50}, go: () => { const ok = R() < chance(S.p.act + S.p.spec + S.p.com, 170, 40, .15, .65); log(ok ? 'スタートアップを起業し急成長' : 'スタートアップを起業するも苦戦'); S.flags.startup = 1; return ok ? {t: '資金調達に成功し、会社は急成長！', e: {act: 5}, extra: setJob('自分の会社（代表取締役）', 'owner', Math.max(Math.round(S.income * 1), 1500)), ok: 1} : {t: '理想と現実の差に苦しむ。役員報酬は最低限に…。', e: {mind: -6, money: -300}, extra: setJob('自分の会社（代表取締役）', 'owner', 400), ok: 0}; }},
   ]});
 E({id: 'n40', age: 40, stage: '40歳', title: '40代の転職、最後のチャンス？', when: () => emp() && !isConsul() && !S.flags.change3,
   text: () => `${S.job.name}で年収${S.income.toLocaleString()}万円。「40代でも求められる人材なら、まだ動ける」——転職サイトにそんな記事が。`,
@@ -707,8 +711,8 @@ E({id: 'e_agent3', age: 40, stage: '転職活動', title: '転職エージェン
   ]});
 E({id: 'b40', age: 40, stage: '40歳', title: '40歳、このままでいいのか', when: () => S.kind === 'freeter' || S.kind === 'black', text: () => '40歳になった。体力の衰えを感じる。将来のことを考えると眠れない夜もある。',
   choices: () => [
-    {label: '転職エージェントに相談する', go: () => (log('40歳でエージェントに相談し正社員に'), {t: '「経験を棚卸ししましょう」——意外な強みを見つけてもらい、正社員として採用された。', e: {mind: 8, com: 3}, extra: setJob('中堅企業の正社員', 'mid', 400), ok: 1})},
-    {label: '資格を取って手に職をつける', req: {mind: 35}, go: () => R() < chance(S.p.bun + S.p.ri, 90, 30) ? (log('資格を取って専門職に'), {t: '1年がかりで資格を取得。専門職として再出発した。', e: {spec: 10}, extra: setJob('資格を活かした専門職', 'small', 420), ok: 1}) : ({t: '試験に落ちてしまった…。', e: {mind: -5}, ok: 0})},
+    {label: '転職エージェントに相談する', go: () => (log('40歳でエージェントに相談し正社員に'), {t: '「経験を棚卸ししましょう」——意外な強みを見つけてもらい、正社員として採用された。', e: {mind: 8, com: 3}, extra: setJob('中堅企業の正社員', 'mid', Math.max(Math.round(S.income * 1.1), 400)), ok: 1})},
+    {label: '資格を取って手に職をつける', req: {mind: 35}, go: () => R() < chance(S.p.bun + S.p.ri, 90, 30) ? (log('資格を取って専門職に'), {t: '1年がかりで資格を取得。専門職として再出発した。', e: {spec: 10}, extra: setJob('資格を活かした専門職', 'small', Math.max(Math.round(S.income * 1.1), 420)), ok: 1}) : ({t: '試験に落ちてしまった…。', e: {mind: -5}, ok: 0})},
     {label: 'いまの暮らしを続ける', go: () => ({t: 'ささやかでも、今の暮らしを大事にする。', e: {mind: 2}})},
   ]});
 E({id: 'm45', age: 45, stage: '45歳', title: '会社が早期退職者を募集', when: () => emp() && S.kind !== 'consul' && S.income < 2000, text: () => '業績悪化で、45歳以上を対象に早期退職の募集が始まった。割増退職金が出るらしい。',
@@ -856,6 +860,58 @@ function breakdown(){
   ]});
 }
 
+/* ========== 見た目（人物と背景） ========== */
+function moodOf(){
+  const p = S.p;
+  let v = (p.hp + p.mind) / 2 + (S.lastOk === 1 ? 15 : S.lastOk === 0 ? -15 : 0) + (S.money < 0 ? -10 : 0) + (S.kind === 'black' || S.kind === 'freeter' ? -8 : 0);
+  return v >= 58 ? 'good' : v >= 38 ? 'mid' : 'bad';
+}
+let sceneN = 0;
+function sceneSvg(mood){
+  mood = mood || moodOf();
+  const a = S.age, k = S.kind;
+  const sky = {good: ['#5ab6ff', '#bfe6ff'], mid: ['#9cc4e4', '#e3eef7'], bad: ['#5b6573', '#a3abb6']}[mood];
+  const ground = {good: '#7cc36a', mid: '#a9c99a', bad: '#7d8a7a'}[mood];
+  let bg = `<defs><linearGradient id="sk${++sceneN}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${sky[0]}"/><stop offset="1" stop-color="${sky[1]}"/></linearGradient></defs><rect width="320" height="130" fill="url(#sk${sceneN})"/>`;
+  // 背景の街並み（年齢・立場で変える）
+  const bld = mood === 'bad' ? '#4a5260' : '#ffffff';
+  const op = mood === 'bad' ? .55 : .45;
+  if (a < 18) bg += `<g fill="${bld}" opacity="${op}"><rect x="20" y="62" width="90" height="46"/><polygon points="20,62 65,44 110,62"/><rect x="58" y="70" width="14" height="14" fill="${sky[0]}"/><rect x="222" y="74" width="70" height="34"/></g>`;
+  else bg += `<g fill="${bld}" opacity="${op}"><rect x="12" y="40" width="34" height="68"/><rect x="50" y="58" width="28" height="50"/><rect x="232" y="30" width="38" height="78"/><rect x="274" y="54" width="34" height="54"/></g>`;
+  if (mood === 'good') bg += `<g><circle cx="276" cy="28" r="14" fill="#ffd54f"/>${[0,45,90,135,180,225,270,315].map(d => { const r = d * Math.PI / 180; return `<line x1="${276 + Math.cos(r) * 19}" y1="${28 + Math.sin(r) * 19}" x2="${276 + Math.cos(r) * 25}" y2="${28 + Math.sin(r) * 25}" stroke="#ffd54f" stroke-width="3" stroke-linecap="round"/>`; }).join('')}</g><g fill="#fff" opacity=".9"><path d="M96 26l2 5 5 2-5 2-2 5-2-5-5-2 5-2z"/><path d="M214 48l1.5 4 4 1.5-4 1.5-1.5 4-1.5-4-4-1.5 4-1.5z"/></g>`;
+  else if (mood === 'mid') bg += `<g fill="#fff" opacity=".9"><ellipse cx="88" cy="26" rx="26" ry="10"/><ellipse cx="104" cy="20" rx="16" ry="10"/><ellipse cx="250" cy="34" rx="22" ry="8"/></g>`;
+  else bg += `<g fill="#3c434d"><ellipse cx="90" cy="22" rx="40" ry="14"/><ellipse cx="120" cy="16" rx="26" ry="12"/><ellipse cx="236" cy="24" rx="44" ry="15"/><ellipse cx="262" cy="16" rx="24" ry="11"/></g><g stroke="#cfd6df" stroke-width="1.6" opacity=".8">${Array.from({length: 18}, (_, i) => { const x = 20 + i * 17, y = 40 + (i % 4) * 14; return `<line x1="${x}" y1="${y}" x2="${x - 4}" y2="${y + 10}"/>`; }).join('')}</g>`;
+  bg += `<rect y="108" width="320" height="22" fill="${ground}"/>`;
+  // 人物
+  const sc = a < 12 ? .78 : a < 16 ? .9 : 1;
+  const hair = a >= 58 ? '#cfcfcf' : a >= 50 ? '#8c8c8c' : '#3b2a1a';
+  let top, bottom = '#37474f', tie = '';
+  if (a < 12){ top = '#ffca28'; bottom = '#1e5aa8'; }
+  else if (a < 18){ top = '#1f2a44'; bottom = '#1f2a44'; }
+  else if (!S.job || (a < 23 && (S.edu === 'top' || S.edu === 'mid'))){ top = '#43a047'; bottom = '#455a64'; }
+  else if (k === 'freeter'){ top = '#9e9e9e'; bottom = '#5d4037'; }
+  else if (k === 'retired'){ top = '#d7b98e'; bottom = '#6d5b45'; }
+  else { top = k === 'consul' ? '#22252b' : k === 'owner' ? '#3e2f5b' : '#2f3e55'; bottom = top; tie = k === 'owner' ? '#f5b400' : mood === 'good' ? '#e53935' : '#3f6fb5'; }
+  const face = mood === 'good' ? '<path d="M-7 4 Q0 11 7 4" fill="none" stroke="#5a3b2a" stroke-width="2" stroke-linecap="round"/><circle cx="-11" cy="2" r="3" fill="#ff8a80" opacity=".6"/><circle cx="11" cy="2" r="3" fill="#ff8a80" opacity=".6"/>'
+    : mood === 'mid' ? '<line x1="-5" y1="6" x2="5" y2="6" stroke="#5a3b2a" stroke-width="2" stroke-linecap="round"/>'
+    : '<path d="M-6 8 Q0 3 6 8" fill="none" stroke="#5a3b2a" stroke-width="2" stroke-linecap="round"/><path d="M14 -8 q3 5 0 7 q-3 -2 0 -7z" fill="#7ec8ff"/><g stroke="#6a7dbb" stroke-width="1.4" opacity=".7"><line x1="-8" y1="-14" x2="-8" y2="-8"/><line x1="-3" y1="-15" x2="-3" y2="-9"/><line x1="2" y1="-15" x2="2" y2="-9"/></g>';
+  const eyes = mood === 'bad' ? '<path d="M-9 -3 l5 1.5 M9 -3 l-5 1.5" stroke="#3b2a1a" stroke-width="2" stroke-linecap="round"/>' : '<circle cx="-6" cy="-2" r="2" fill="#3b2a1a"/><circle cx="6" cy="-2" r="2" fill="#3b2a1a"/>';
+  const armL = mood === 'good' ? '<path d="M-14 -38 L-30 -62" stroke="' + top + '" stroke-width="9" stroke-linecap="round"/><circle cx="-31" cy="-64" r="5" fill="#f6d2b5"/>' : mood === 'bad' ? '<path d="M-14 -38 L-20 -8" stroke="' + top + '" stroke-width="9" stroke-linecap="round"/><circle cx="-20" cy="-6" r="5" fill="#f6d2b5"/>' : '<path d="M-14 -38 L-22 -14" stroke="' + top + '" stroke-width="9" stroke-linecap="round"/><circle cx="-22" cy="-12" r="5" fill="#f6d2b5"/>';
+  const armR = mood === 'bad' ? '<path d="M14 -38 L20 -8" stroke="' + top + '" stroke-width="9" stroke-linecap="round"/><circle cx="20" cy="-6" r="5" fill="#f6d2b5"/>' : '<path d="M14 -38 L22 -14" stroke="' + top + '" stroke-width="9" stroke-linecap="round"/><circle cx="22" cy="-12" r="5" fill="#f6d2b5"/>';
+  const bag = a < 12 ? '<rect x="-20" y="-44" width="40" height="28" rx="6" fill="#e53935" transform="translate(0,0)" opacity=".95"/>' : (S.job && k !== 'freeter' && k !== 'retired' && a >= 22) ? '<rect x="18" y="-12" width="18" height="13" rx="2" fill="#5d4037"/>' : '';
+  const lean = mood === 'bad' ? 'rotate(6)' : '';
+  const person = `<g transform="translate(160,124) scale(${sc}) ${lean}">
+    <ellipse cx="0" cy="0" rx="24" ry="4" fill="#000" opacity=".15"/>
+    <rect x="-11" y="-22" width="9" height="22" rx="3" fill="${bottom}"/><rect x="2" y="-22" width="9" height="22" rx="3" fill="${bottom}"/>
+    ${a < 12 ? bag : ''}
+    <rect x="-15" y="-48" width="30" height="30" rx="8" fill="${top}"/>
+    ${tie ? `<path d="M-4 -48 L4 -48 L0 -44z" fill="#fff"/><path d="M-2 -45 L2 -45 L3 -30 L0 -26 L-3 -30z" fill="${tie}"/>` : ''}
+    ${armL}${armR}${a >= 12 ? bag : ''}
+    <g transform="translate(0,-62)"><circle r="15" fill="#f6d2b5"/><path d="M-15 -2 Q-16 -18 0 -17 Q16 -18 15 -2 Q10 -12 0 -11 Q-8 -12 -15 -2z" fill="${hair}"/>${eyes}${face}</g>
+  </g>`;
+  return `<svg viewBox="0 0 320 130" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="${{good: '好調', mid: 'ふつう', bad: '不調'}[mood]}">${bg}${person}</svg>`;
+}
+
 /* ========== 画面 ========== */
 function hud(){
   const p = S.p;
@@ -877,7 +933,7 @@ function drawEvent(ev){
   curStage = ev.stage;
   hud();
   const chs = ev.choices;
-  $('evBox').innerHTML = `<div class="tag">${S.age}歳・${esc(ev.stage)}</div><h2>${esc(ev.title)}</h2><p>${esc(ev.text)}</p><div id="chs"></div>`;
+  $('evBox').innerHTML = `<div class="scene" id="scene">${sceneSvg()}</div><div class="tag">${S.age}歳・${esc(ev.stage)}</div><h2>${esc(ev.title)}</h2><p>${esc(ev.text)}</p><div id="chs"></div>`;
   $('chs').innerHTML = chs.map((c, i) => {
     const [ok, why] = meets(c.req);
     let odds = '';
@@ -899,6 +955,7 @@ function choose(c){
   if (r.next) forced = r.next;
   hud();
   const cls = r.ok === 1 ? 'ok' : r.ok === 0 ? 'ng' : 'nt';
+  S.lastOk = r.ok; if ($('scene')) $('scene').innerHTML = sceneSvg();
   $('chs').innerHTML = `<div class="res ${cls}">${esc(r.t || '')}${ch.length ? `<div class="chips">${ch.filter(x => x[1]).map(([n, v, u]) => `<span class="chip ${v > 0 ? 'up' : 'dn'}">${n} ${v > 0 ? '+' : ''}${v.toLocaleString()}${u || ''}</span>`).join('')}</div>` : ''}</div>
     <button class="btn" id="nextBtn">${S.age >= 60 && !forced ? '60歳の総括を見る' : 'つぎへ'}</button>`;
   $('nextBtn').onclick = play;
@@ -910,6 +967,7 @@ function clearScreen(){
   $('cStats').innerHTML = `<h3>🏁 クリア時のステータス</h3>
     <ul class="tl"><li><span>年齢</span>${S.age}歳</li><li><span>資産</span>${yen(S.money)}</li><li><span>年収</span>${S.income.toLocaleString()}万円</li><li><span>仕事</span>${esc(S.job ? S.job.name : '—')}</li></ul>
     <p class="small" style="font-size:13px">「続ける」を押すと、60歳まで人生を歩めます。60歳で人生の総括が見られます。</p>`;
+  $('cScene').innerHTML = sceneSvg('good');
   show('s-clear');
 }
 $('cCont').onclick = () => { show('s-life'); play(); };
@@ -959,6 +1017,7 @@ function ending(){
   chart('eChart', S.incomes, 1000, '1000万');
   $('eTl').innerHTML = S.log.map(([a, t]) => `<li><span>${a}歳</span>${esc(t)}</li>`).join('') || '<li>大きな分かれ道はなかった</li>';
   $('eBars').innerHTML = barsHtml(true);
+  $('eScene').innerHTML = sceneSvg(m >= 10000 ? 'good' : m >= 2000 ? 'mid' : 'bad');
   $('ctaBtn').href = LP_URL;
   show('s-end');
 }
