@@ -779,7 +779,7 @@ E({id: 'm60', age: 60, stage: '60歳', title: '60歳、還暦を迎えた', when
 
 /* ---- ランダムな人生イベント ---- */
 const LIFE = [
-  {title: '結婚の話が出た', text: '付き合って3年。そろそろ…という空気が漂っている。', ch: [
+  {title: '結婚の話が出た', when: () => S.age <= 38, text: '付き合って3年。そろそろ…という空気が漂っている。', ch: [
     {label: '結婚する', go: () => (log('結婚'), {t: 'おめでとう！ 結婚式とご祝儀で出費はかさんだが、幸せいっぱいだ。', e: {money: -150, mind: 12}})},
     {label: '仕事が落ち着くまで待ってもらう', go: () => ({t: '相手は少し寂しそうだった。', e: {mind: -3, spec: 3}})}]},
   {title: '体調に異変が', when: () => S.p.hp < 40, text: '最近、朝起きるのがつらい。病院に行くと「働きすぎですね」と言われた。', ch: [
@@ -789,16 +789,16 @@ const LIFE = [
     {label: 'インデックス投資でコツコツ', req: {money: 50}, go: () => { if (!S.flags.invest) S.flags.invest = 'index'; return {t: '地味だけど着実に増えていった。', e: {money: 60}}; }},
     {label: '仮想通貨に全力投資', req: {money: 30}, go: () => R() < .4 ? ({t: '価格が10倍に！ 億り人…とまではいかないが大儲け。', e: {money: 300, mind: 5}, ok: 1}) : ({t: '暴落して資産が半分に…。', e: {money: -Math.max(30, Math.round(S.money / 2)), mind: -6}, ok: 0})},
     {label: '投資はしない', go: () => ({t: '現金が一番安心。', e: {mind: 2}})}]},
-  {title: '親が倒れたと連絡が', text: '実家から電話。父が入院したらしい。', ch: [
+  {title: '親が倒れたと連絡が', when: () => S.age >= 29, text: '実家から電話。父が入院したらしい。', ch: [
     {label: 'しばらく実家に通う', go: () => ({t: '父は無事に回復。家族の大切さを改めて感じた。', e: {money: -60, mind: 4, hp: -4}})},
     {label: '仕送りでサポートする', go: () => ({t: 'お金で支えることにした。', e: {money: -100}})}]},
-  {title: '同窓会のお知らせ', text: '高校の同窓会。昔のクラスメイトが集まる。', ch: [
+  {title: '同窓会のお知らせ', when: () => S.age <= 45, text: '高校の同窓会。昔のクラスメイトが集まる。', ch: [
     {label: '参加する', go: () => R() < .5 ? ({t: '旧友から仕事の話をもらい、人脈が広がった。', e: {com: 5, mind: 3}}) : ({t: '同級生が年収2000万円と知り、ちょっと落ち込んだ。', e: {mind: -4, act: 3}})},
     {label: '欠席する', go: () => ({t: '家でゆっくり過ごした。', e: {hp: 2}})}]},
   {title: '健康診断で再検査', text: '「数値が少し気になりますね」と医師に言われた。', ch: [
     {label: '生活習慣を見直す', go: () => ({t: '食事と睡眠を整えたら、体が軽くなった。', e: {hp: 10, mind: 3}})},
     {label: '忙しいので後回し', go: () => ({t: '気になりつつも、仕事に追われる日々。', e: {hp: -8}})}]},
-  {title: '同期が役員になった', text: '社内報に同期の名前。最年少役員らしい。', ch: [
+  {title: '同期が役員になった', when: () => S.age >= 40, text: '社内報に同期の名前。最年少役員らしい。', ch: [
     {label: '素直にお祝いする', go: () => ({t: 'お祝いの席で、いい仕事の話をもらえた。', e: {com: 4, mind: 3}})},
     {label: '悔しさをバネにする', go: () => ({t: 'もうひと踏ん張りしようと火がついた。', e: {act: 5, spec: 3, hp: -3}})}]},
   {title: '昔の上司から連絡が', text: '「新しい会社を立ち上げた。手伝ってくれないか」', ch: [
@@ -808,7 +808,7 @@ const LIFE = [
     {label: '10枚買う', go: () => R() < .05 ? ({t: 'なんと100万円が当たった！', e: {money: 100, mind: 8}}) : ({t: '300円が当たった。', e: {money: -3}})},
     {label: '買わない', go: () => ({t: '堅実が一番。', e: {}})}]},
 ];
-[25, 29, 33, 43, 52].forEach((age, i) => E({id: 'life' + i, age, stage: '人生イベント', life: 1, when: () => working() && pendingLife(i)}));
+[25, 29, 33, 43, 52].forEach((age, i) => E({id: 'life' + i, age, stage: '人生イベント', life: 1, when: () => working()}));
 function pendingLife(i){
   if (!S.flags['lifePick' + i]){
     const used = Object.keys(S.flags).filter(k => k.startsWith('lifeUsed')).map(k => S.flags[k]);
@@ -858,7 +858,7 @@ function play(){
   if (!e){ ageTo(60); return ending(); }
   ageTo(Math.max(S.age, e.age));
   cur = e; S.done.add(e.id);
-  if (e.life){ const x = S.flags['lifePick' + e.id.slice(4)]; drawEvent({stage: e.stage, title: x.title, text: x.text, choices: x.ch}); return; }
+  if (e.life){ const x = S.flags['lifePick' + e.id.slice(4)] || (pendingLife(+e.id.slice(4)) && S.flags['lifePick' + e.id.slice(4)]); if (!x) return play(); drawEvent({stage: e.stage, title: x.title, text: x.text, choices: x.ch}); return; }
   drawEvent({stage: e.stage, title: e.title, text: typeof e.text === 'function' ? e.text() : e.text, choices: e.choices()});
 }
 function breakdown(){
@@ -938,6 +938,8 @@ function meets(req){
   return [true, ''];
 }
 function drawEvent(ev){
+  // 「55歳」のように年齢だけの見出しは年代の呼び方にする
+  if (/^\d+歳$/.test(ev.stage)) ev.stage = S.age >= 60 ? '還暦' : S.age >= 50 ? '50代' : S.age >= 40 ? '40代' : '30代';
   curStage = ev.stage;
   hud();
   const chs = ev.choices;
