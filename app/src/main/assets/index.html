@@ -578,18 +578,19 @@ function runChange(agent, second){
   const score = t.id === 'consul' ? ((S.p.bun + S.p.ri) / 2 * .45 + S.p.com * .3 + S.p.spec * .15 + S.p.act * .1) : t.score + (agent ? 4 : 0);
   let prob = chance(score, t.base, 22);
   prob = agent ? clamp(prob + .2, 0, .93) : prob * .6;
+  if (t.id === 'strategy') prob = Math.min(prob, agent ? .5 : .2);
   const ok = R() < prob;
   if (t.id === 'consul'){ S.flags.consulTried = 1; if (!agent) S.flags.consulNoAgent = 1; }
   if (!ok){
     if (t.id === 'consul' && !agent) S.flags.consulFailNoAgent = 1;
     log(`${t.n}への転職に挑戦するも不合格${agent ? '' : '（エージェントなし）'}`);
     const msg = agent ? `${pre}手応えはあったが、最終面接で惜しくも不合格。\n今の会社で力をつけ直すことにした。`
-      : `自己流で応募したが、書類で${t.id === 'consul' ? 'ケース面接' : '面接'}の対策が足りず、不合格。\n「何が悪かったんだろう…」`;
+      : `自己流で応募したが、${t.id === 'consul' || t.id === 'strategy' ? 'ケース面接' : '面接'}の対策が足りず、不合格。\n「何が悪かったんだろう…」`;
     return {t: msg, e: {mind: -6}, extra, ok: 0};
   }
   const inc = Math.round(t.inc * (agent ? 1.1 : 0.95));
-  const names = {consul: '外資系コンサルティングファーム', bigco: '業界大手の企業', gaishi: '外資系企業', it: 'IT・Web企業', up: '同職種の好条件企業'};
-  const kinds = {consul: 'consul', bigco: 'big', gaishi: 'gaishi', it: 'mid', up: S.kind === 'small' ? 'mid' : S.kind};
+  const names = {strategy: '戦略コンサルティングファーム', consul: '外資系コンサルティングファーム', bigco: '業界大手の企業', gaishi: '外資系企業', it: 'IT・Web企業', up: '同職種の好条件企業'};
+  const kinds = {strategy: 'consul', consul: 'consul', bigco: 'big', gaishi: 'gaishi', it: 'mid', up: S.kind === 'small' ? 'mid' : S.kind};
   extra = extra.concat(setJob(names[t.id], kinds[t.id], Math.max(inc, t.id === 'it' ? inc : S.income + 10)));
   if (t.id === 'consul'){ S.flags.consulSuccess = 1; S.flags.consulAge = S.age; S.flags.consulAgent = agent; }
   if (t.id === 'it') S.genre = 'it';
@@ -600,6 +601,9 @@ function runChange(agent, second){
 
 /* ---- コンサルルート ---- */
 const isConsul = () => S.kind === 'consul';
+// 戦略ファームは地頭と専門性、年齢が上がるほど難しい
+const stratScore = () => (S.p.bun + S.p.ri) / 2 * .5 + S.p.spec * .3 + S.p.com * .2;
+const stratBase = () => 78 + Math.max(0, S.age - 28) * 3;
 E({id: 'c_gekimu', age: 28, stage: 'コンサル1年目', title: '炎上プロジェクトにアサインされた', when: isConsul, text: () => 'クライアントは大手企業の役員。毎週の報告会では鋭い質問が飛んでくる。深夜までスライドを直す日々。',
   choices: () => [
     {label: '食らいついて誰よりも手を動かす', req: {hp: 30}, go: () => ({t: '3ヶ月でプロジェクトを立て直した。問題解決力が一気に伸びた。', e: {spec: 14, bun: 5, ri: 5, hp: -10, mind: -3}})},
@@ -618,13 +622,11 @@ E({id: 'c_promo', age: 30, stage: 'コンサル3年目', title: '昇進の評価
 E({id: 'c_next', age: 32, stage: 'コンサル5年目', title: 'コンサルの経験を武器に、次の一手', when: isConsul, text: () => 'コンサルでの経験を積んだあなたに、いろんな道からの誘いが届きはじめた。',
   choices: () => [
     {label: 'ファームに残ってパートナーを目指す', go: () => { const m = S.income >= 1000; log('ファームに残りさらに上を目指す'); return {t: m ? 'シニアマネージャーに昇進。年収はさらに上がった。' : 'マネージャーに昇進！ ついに大台に乗った。', e: {spec: 5, hp: -5}, extra: setJob(m ? '外資系コンサル（シニアマネージャー）' : '外資系コンサル（マネージャー）', 'consul', m ? Math.max(Math.round(S.income * 1.25), 1400) : Math.max(Math.round(S.income * 1.15), 1050)), ok: 1}; }},
-    {label: '戦略コンサルへステップアップ', req: {spec: 55}, odds: () => chance((S.p.bun + S.p.ri) / 2 + S.p.spec / 2, 90, 30), go: () => R() < chance((S.p.bun + S.p.ri) / 2 + S.p.spec / 2, 90, 30)
-      ? (log('戦略コンサルに転職'), {t: '戦略コンサルに転職！ 経営トップと向き合う仕事が始まった。', e: {spec: 6}, extra: setJob('戦略コンサルティングファーム', 'consul', Math.max(Math.round(S.income * 1.3), 1450)), ok: 1})
-      : ({t: 'ケース面接で撃沈。今のファームでもう一度経験を積む。', e: {mind: -3}, extra: setJob('外資系コンサル（マネージャー）', 'consul', Math.max(S.income, 1000)), ok: 0})},
+    {label: '戦略コンサルへの転職に挑戦', sub: '30代の戦略ファームは超難関。ケース面接対策が必須', req: {spec: 55}, odds: () => chance(stratScore(), stratBase(), 22, .02, .4), go: () => { S.flags.target = {id: 'strategy', n: '戦略コンサルティングファーム', score: stratScore(), base: stratBase(), inc: Math.max(Math.round(S.income * 1.3), 1450)}; S.flags.agentAsked = 0; return {t: '戦略ファームへの挑戦を決めた。30代での転職は狭き門だ。\n転職エージェントは使う？', next: 'e_agent4'}; }},
     {label: '事業会社の経営企画へ', sub: 'ワークライフバランスも重視', go: () => { log('事業会社の経営企画部長に'); return {t: '大手企業の経営企画部へ。コンサル時代の経験がそのまま活きる。', e: {mind: 10, hp: 6}, extra: setJob('大手企業 経営企画部', 'big', Math.max(Math.round(S.income * 1), 1000)), ok: 1}; }},
-    {label: 'PEファンドに挑戦', req: {ri: 60}, odds: () => chance(S.p.ri + S.p.spec, 135, 30, .03, .7), go: () => R() < chance(S.p.ri + S.p.spec, 135, 30, .03, .7)
+    {label: 'PEファンドに挑戦', req: {ri: 60}, odds: () => chance(S.p.ri + S.p.spec, 145, 30, .02, .35), go: () => R() < chance(S.p.ri + S.p.spec, 145, 30, .02, .35)
       ? (log('PEファンドに転職'), {t: 'PEファンドに転職！ 投資先の企業価値を高める、金融と経営の最前線だ。', e: {spec: 8}, extra: setJob('PEファンド', 'consul', Math.max(Math.round(S.income * 1.4), 1900)), ok: 1})
-      : ({t: '狭き門だった。ファームに残って経験を重ねる。', e: {mind: -3}, extra: setJob('外資系コンサル（マネージャー）', 'consul', Math.max(S.income, 980)), ok: 0})},
+      : ({t: '狭き門だった。ファームに残って経験を重ねる。', e: {mind: -3}, ok: 0})},
     {label: 'フリーコンサルとして独立', req: {act: 50}, go: () => { const ok = R() < chance(S.p.com + S.p.spec, 100, 30); log('フリーコンサルとして独立'); return ok ? {t: '人脈から案件が次々と舞い込んだ。月単価100万円超え！', e: {act: 5, mind: 4}, extra: setJob('フリーランスコンサルタント', 'consul', Math.max(Math.round(S.income * 1.3), 1350)), ok: 1} : {t: '最初の半年は案件が途切れがち。それでも会社員時代と同じくらいは稼げた。', e: {mind: -4}, extra: setJob('フリーランスコンサルタント', 'consul', Math.max(Math.round(S.income * 0.9), 900)), ok: 0}; }},
   ]});
 
@@ -703,6 +705,12 @@ E({id: 'n40', age: 40, stage: '40歳', title: '40代の転職、最後のチャ�
   text: () => `${S.job.name}で年収${S.income.toLocaleString()}万円。「40代でも求められる人材なら、まだ動ける」——転職サイトにそんな記事が。`,
   choices: () => [...changeTargets(true).filter(t => t.id !== 'it' && !(t.id === 'consul' && S.flags.consulSuccess)).map(t => ({label: t.id === 'consul' ? (S.flags.consulTried ? 'コンサルに再々挑戦する' : '40代でコンサルに挑戦') : t.n, sub: t.d, req: t.req, odds: () => chance(t.score, t.base + 6, 22), go: () => { S.flags.change3 = 1; S.flags.target = Object.assign({}, t, {base: t.base + 6}); S.flags.agentAsked = 0; return {t: `${t.n}への転職を目指す。\n40代の転職、エージェントは使う？`, next: 'e_agent3'}; }})),
     {label: '今の会社で上を目指す', go: () => { S.flags.change3 = 1; return {t: '腰を据えて、今の会社で勝負する。', e: {mind: 3}}; }}]});
+E({id: 'e_agent4', age: 32, stage: '転職活動', title: '転職エージェントを使う？', when: () => S.flags.target && S.flags.target.id === 'strategy' && !S.flags.agentAsked,
+  text: () => '戦略ファームの選考は、ケース面接が何回も続く。独学の対策では通用しないとも聞く。',
+  choices: () => [
+    {label: '転職エージェントを使う', sub: 'ケース面接の模擬練習・推薦つき', go: () => { S.flags.agentAsked = 1; return runChange(true, true); }},
+    {label: '使わずに自分で応募する', go: () => { S.flags.agentAsked = 1; return runChange(false, true); }},
+  ]});
 E({id: 'e_agent3', age: 40, stage: '転職活動', title: '転職エージェントを使う？', when: () => S.flags.change3 && S.flags.target && !S.flags.agentAsked,
   text: () => `目指すのは「${S.flags.target.n}」。40代は求人が非公開になりがちだという。`,
   choices: () => [
