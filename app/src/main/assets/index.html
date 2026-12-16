@@ -576,6 +576,12 @@ function runChange(agent, second){
     extra = apply({bun: 5, com: 5, spec: 2});
     pre = 'エージェントと職務経歴書を練り直し、模擬面接を3回こなした。\n';
   }
+  // エージェントなし：第三志望の内定と第一志望の選考が重なることがある
+  if (!agent && !S.flags.waitDone && R() < .55){
+    S.flags.waitPending = 1;
+    if (t.id === 'consul'){ S.flags.consulTried = 1; S.flags.consulNoAgent = 1; }
+    return {t: `自分で何社かに応募した。\n第三志望の会社から内定が出た！ ただし回答期限は3日後。\n第一志望の「${t.n}」は、まだ書類選考の結果すら来ていない…。`, next: 'e_wait'};
+  }
   const score = t.id === 'consul' ? ((S.p.bun + S.p.ri) / 2 * .45 + S.p.com * .3 + S.p.spec * .15 + S.p.act * .1) : t.score + (agent ? 4 : 0);
   let prob = chance(score, t.base, 22);
   prob = agent ? clamp(prob + .2, 0, .93) : prob * .6;
@@ -708,6 +714,23 @@ E({id: 'n40', age: 40, stage: '40歳', title: '40代の転職、最後のチャ�
   choices: () => [...changeTargets(true).filter(t => t.id !== 'it' && !(t.id === 'consul' && S.flags.consulSuccess)).map(t => ({label: t.id === 'consul' ? (S.flags.consulTried ? 'コンサルに再々挑戦する' : '40代でコンサルに挑戦') : t.n, sub: t.d, req: t.req, odds: () => chance(t.score, t.base + 6, 22), go: () => { S.flags.change3 = 1; S.flags.target = Object.assign({}, t, {base: t.base + 6}); S.flags.agentAsked = 0; return {t: `${t.n}への転職を目指す。\n40代の転職、エージェントは使う？`, next: 'e_agent3'}; }})),
     {label: '事業会社の経営企画部長として招かれる', sub: '経営課題を解ける人材として引き抜き', req: {consul: 1}, go: () => { S.flags.change3 = 1; log('経営企画部長として引き抜かれる'); return {t: 'コンサル時代の実績を買われ、大手企業の経営企画部長に。', e: {mind: 5}, extra: setJob('大手企業 経営企画部長', 'big', Math.max(Math.round(S.income * 1.2), 1400)), ok: 1}; }},
     {label: '今の会社で上を目指す', go: () => { S.flags.change3 = 1; return {t: '腰を据えて、今の会社で勝負する。', e: {mind: 3}}; }}]});
+E({id: 'e_wait', age: 0, stage: '転職活動', title: '第三志望から内定。第一志望は書類選考中…', when: () => S.flags.waitPending,
+  text: () => `第三志望の内定の回答期限まで、あと3日。\n第一志望（${S.flags.target.n}）の結果がいつ出るかはわからない。どうする？`,
+  choices: () => [
+    {label: '第三志望の内定を承諾する', sub: '確実に転職。でも第一志望はあきらめる', go: () => {
+      S.flags.waitPending = 0; S.flags.waitDone = 1;
+      if (S.flags.target.id === 'consul') S.flags.consulFailNoAgent = 1;
+      log(`第三志望の会社に転職（${S.flags.target.n}はあきらめた）`);
+      const kind = S.kind === 'freeter' || S.kind === 'black' ? 'small' : S.kind === 'consul' ? 'consul' : S.kind === 'big' ? 'mid' : S.kind;
+      return {t: '第三志望の会社に入社した。年収は少しだけ上がった。\n「第一志望、どうなってたんだろう…」と、ときどき思う。', e: {mind: -2}, extra: setJob('第三志望だった会社', kind, Math.round(S.income * 1.05) + 10), ok: 1};
+    }},
+    {label: '承諾せず、第一志望の結果を待つ', sub: '期限の延長をお願いしてみる', go: () => {
+      S.flags.waitPending = 0; S.flags.waitDone = 1;
+      if (S.flags.target.id === 'consul') S.flags.consulFailNoAgent = 1;
+      log(`第三志望の内定を見送り、${S.flags.target.n}も不合格`);
+      return {t: `延長のお願いは聞き入れられず、第三志望の内定は取り消しに。\n1週間後、第一志望から届いたのは「書類選考の結果、今回はご期待に沿えず…」。\nどちらも失ってしまった。\n（エージェントがいれば、選考の日程や回答期限を調整してもらえたかもしれない）`, e: {mind: -10, act: -2}, ok: 0};
+    }},
+  ]});
 E({id: 'e_agent4', age: 32, stage: '転職活動', title: '転職エージェントを使う？', when: () => S.flags.target && S.flags.target.id === 'strategy' && !S.flags.agentAsked,
   text: () => '戦略ファームの選考は、ケース面接が何回も続く。独学の対策では通用しないとも聞く。',
   choices: () => [
