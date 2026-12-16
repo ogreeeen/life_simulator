@@ -1,0 +1,766 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#0f2a4a">
+<title>人生転職シミュレーター</title>
+<style>
+:root{--bg:#f3f5f9;--ink:#16202c;--mut:#667085;--line:#dfe4ec;--card:#fff;--pri:#1565c0;--pri2:#0f2a4a;--gold:#f5b400;--good:#2e7d32;--bad:#c62828}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;background:var(--bg);color:var(--ink);font-family:"Hiragino Sans","Noto Sans JP",system-ui,sans-serif;-webkit-text-size-adjust:100%}
+.wrap{max-width:560px;margin:0 auto;padding:14px 14px 40px}
+.scr{display:none}.scr.on{display:block}
+.btn{display:block;width:100%;border:0;border-radius:14px;background:var(--pri);color:#fff;font:inherit;font-weight:900;font-size:17px;padding:15px;margin-top:10px}
+.btn.s{background:#fff;color:var(--ink);border:2px solid var(--line)}
+.btn.gold{background:linear-gradient(135deg,#f7c948,#f59e0b);color:#3b2600}
+.btn:disabled{opacity:.45}
+/* タイトル */
+.hero{background:linear-gradient(160deg,#0f2a4a,#1565c0);color:#fff;border-radius:22px;padding:28px 20px;margin-top:6px;text-align:center}
+.hero h1{font-size:clamp(26px,8vw,38px);line-height:1.25;margin:6px 0}
+.hero .sub{font-size:14px;opacity:.85;line-height:1.7}
+.hero .big{font-size:52px;margin:4px 0}
+.feat{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:14px}
+.feat div{background:#fff;border-radius:14px;padding:12px;font-size:13px;line-height:1.5}
+.feat b{display:block;font-size:14px;margin-bottom:2px}
+/* 診断 */
+.prog{height:8px;background:var(--line);border-radius:4px;overflow:hidden;margin:6px 0 16px}
+.prog i{display:block;height:100%;background:var(--pri);transition:width .3s}
+.qtag{display:inline-block;font-size:12px;font-weight:800;color:#fff;background:var(--pri2);border-radius:999px;padding:3px 10px}
+.qtext{font-size:18px;font-weight:800;line-height:1.6;margin:10px 0 14px;white-space:pre-wrap}
+.opt{display:block;width:100%;text-align:left;background:#fff;border:2px solid var(--line);border-radius:14px;padding:14px;font:inherit;font-size:15px;font-weight:700;color:var(--ink);margin-bottom:8px}
+.opt:active{border-color:var(--pri)}
+/* ステータス */
+.hud{position:sticky;top:0;z-index:5;background:var(--pri2);color:#fff;padding:10px 14px 8px;box-shadow:0 2px 8px #0003}
+.hud .row1{display:flex;align-items:baseline;gap:10px;max-width:560px;margin:0 auto}
+.hud .age{font-size:22px;font-weight:900}
+.hud .stg{font-size:12px;opacity:.8}
+.hud .money{margin-left:auto;text-align:right;font-size:12px;line-height:1.3}
+.hud .money b{font-size:16px}
+.bars{display:grid;grid-template-columns:repeat(4,1fr);gap:4px 10px;max-width:560px;margin:6px auto 0}
+.bar{font-size:10px;opacity:.95}
+.bar span{display:flex;justify-content:space-between}
+.bar i{display:block;height:5px;background:#ffffff30;border-radius:3px;overflow:hidden;margin-top:2px}
+.bar i b{display:block;height:100%;background:#7cc4ff;border-radius:3px;transition:width .5s}
+.job{max-width:560px;margin:4px auto 0;font-size:11px;opacity:.85;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+/* イベント */
+.ev{background:#fff;border-radius:18px;padding:18px 16px;margin-top:12px;box-shadow:0 1px 0 var(--line)}
+.ev .tag{font-size:12px;font-weight:800;color:var(--pri)}
+.ev h2{font-size:20px;margin:4px 0 8px;line-height:1.4}
+.ev p{margin:0;font-size:15px;line-height:1.8;white-space:pre-wrap}
+.ch{display:block;width:100%;text-align:left;background:#f7f9fc;border:2px solid var(--line);border-radius:14px;padding:12px 14px;font:inherit;color:var(--ink);margin-top:8px}
+.ch b{display:block;font-size:15px}
+.ch small{display:block;font-size:12px;color:var(--mut);margin-top:2px}
+.ch .odds{float:right;font-size:11px;font-weight:800;border-radius:999px;padding:2px 8px;margin-left:6px}
+.ch.lock{opacity:.5;background:#eef0f4}
+.ch.lock small{color:var(--bad)}
+.res{margin-top:12px;border-radius:14px;padding:14px;font-size:15px;line-height:1.8;white-space:pre-wrap}
+.res.ok{background:#e8f5e9}.res.ng{background:#ffebee}.res.nt{background:#eef3fb}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
+.chip{font-size:12px;font-weight:800;border-radius:999px;padding:3px 10px;background:#fff}
+.chip.up{color:var(--good)}.chip.dn{color:var(--bad)}
+/* 結果 */
+.end{background:linear-gradient(160deg,#0f2a4a,#1565c0);color:#fff;border-radius:22px;padding:22px 18px;text-align:center;margin-top:6px}
+.end .lb{font-size:13px;opacity:.8}
+.end .inc{font-size:clamp(40px,13vw,60px);font-weight:900;line-height:1.1}
+.end .ttl{display:inline-block;background:var(--gold);color:#3b2600;font-weight:900;border-radius:999px;padding:5px 16px;margin-top:8px}
+.end .goal{margin-top:8px;font-size:14px}
+.box{background:#fff;border-radius:18px;padding:16px;margin-top:12px}
+.box h3{margin:0 0 10px;font-size:16px}
+.factor{border-radius:14px;padding:14px;margin-top:12px;line-height:1.75;font-size:14px}
+.factor.main{background:linear-gradient(135deg,#fff7d6,#ffe9a8);border:2px solid var(--gold)}
+.factor.hint{background:#eef3fb;border:2px solid #b9d0f2}
+.factor b.h{display:block;font-size:17px;margin-bottom:4px}
+.tl{list-style:none;padding:0;margin:0;font-size:13px;line-height:1.6}
+.tl li{display:flex;gap:8px;padding:6px 0;border-bottom:1px dashed var(--line)}
+.tl li span{flex:none;width:3.2em;color:var(--mut);font-weight:800}
+.cta{background:linear-gradient(160deg,#0f2a4a,#123e6e);color:#fff;border-radius:18px;padding:20px 16px;margin-top:16px;text-align:center}
+.cta h3{margin:0 0 6px;font-size:18px;line-height:1.5}
+.cta p{font-size:13px;opacity:.9;line-height:1.7;margin:0 0 4px}
+.cta a{display:block;text-decoration:none;text-align:center}
+.small{font-size:11px;color:var(--mut);line-height:1.6;margin-top:10px}
+.toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:var(--ink);color:#fff;border-radius:999px;padding:9px 18px;font-size:14px;font-weight:700;opacity:0;transition:opacity .3s;pointer-events:none;z-index:9}
+.toast.on{opacity:1}
+</style>
+</head>
+<body>
+
+<!-- タイトル -->
+<section class="scr on" id="s-title">
+  <div class="wrap">
+    <div class="hero">
+      <div class="big">💼</div>
+      <h1>人生転職<br>シミュレーター</h1>
+      <div class="sub">小学生から35歳まで、選択の連続で人生が決まる。<br>目指すは<b>年収1000万円</b>。</div>
+    </div>
+    <div class="feat">
+      <div><b>📝 まず能力診断</b>かんたんなテストとアンケートで、あなたの初期パラメータが決まる</div>
+      <div><b>🔀 分岐だらけの人生</b>部活・受験・就活・転職…選べる道は能力しだい</div>
+      <div><b>🎲 うまくいくとは限らない</b>就活も転職も落ちることがある。選択を誤ると…</div>
+      <div><b>📈 35歳で答え合わせ</b>年収の推移と、人生の分かれ道を振り返る</div>
+    </div>
+    <button class="btn" id="start">能力診断をはじめる（約2分）</button>
+    <p class="small">登場する企業・人物はすべて架空です。結果はゲーム上のシミュレーションです。</p>
+  </div>
+</section>
+
+<!-- 診断 -->
+<section class="scr" id="s-quiz">
+  <div class="wrap">
+    <div class="prog"><i id="qProg"></i></div>
+    <span class="qtag" id="qTag"></span>
+    <div class="qtext" id="qText"></div>
+    <div id="qOpts"></div>
+  </div>
+</section>
+
+<!-- 診断結果 -->
+<section class="scr" id="s-diag">
+  <div class="wrap">
+    <div class="ev">
+      <div class="tag">能力診断の結果</div>
+      <h2 id="dTitle"></h2>
+      <p id="dText"></p>
+      <div id="dBars" style="margin-top:12px"></div>
+    </div>
+    <button class="btn" id="toLife">この能力で人生をスタート</button>
+  </div>
+</section>
+
+<!-- 人生 -->
+<section class="scr" id="s-life">
+  <div class="hud" id="hud"></div>
+  <div class="wrap">
+    <div class="ev" id="evBox"></div>
+  </div>
+</section>
+
+<!-- エンディング -->
+<section class="scr" id="s-end">
+  <div class="wrap">
+    <div class="end">
+      <div class="lb">35歳のあなたの年収</div>
+      <div class="inc" id="eInc"></div>
+      <div class="ttl" id="eTtl"></div>
+      <div class="goal" id="eGoal"></div>
+    </div>
+    <div id="eFactors"></div>
+    <div class="box"><h3>📈 年収の推移</h3><svg id="eChart" viewBox="0 0 320 170" style="width:100%"></svg></div>
+    <div class="box"><h3>🧭 人生の分かれ道</h3><ul class="tl" id="eTl"></ul></div>
+    <div class="box"><h3>📊 最終パラメータ</h3><div id="eBars"></div></div>
+    <div class="cta" id="eCta">
+      <h3>現実の転職も、<br>ひとりで決めなくていい。</h3>
+      <p>ゲームと違って、現実の人生はやり直せません。<br>キャリアの悩みは、まず無料でプロに相談してみませんか。</p>
+      <a class="btn gold" id="ctaBtn" target="_blank" rel="noopener">無料でキャリア相談してみる</a>
+    </div>
+    <button class="btn" id="share" style="margin-top:16px">結果をシェア</button>
+    <button class="btn s" id="retry">もう一度、別の人生を歩む</button>
+    <p class="small">登場する企業・人物はすべて架空です。年収や合否はゲーム上のシミュレーションで、実際の結果を保証するものではありません。</p>
+  </div>
+</section>
+
+<div class="toast" id="toast"></div>
+
+<script>
+'use strict';
+/* 最後に案内する無料相談ページ（差し替えはここだけ） */
+const LP_URL = '#';
+
+const $ = id => document.getElementById(id);
+const R = Math.random;
+const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+const pick = a => a[Math.floor(R() * a.length)];
+const esc = s => String(s).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+function show(id){ document.querySelectorAll('.scr').forEach(x => x.classList.toggle('on', x.id === id)); window.scrollTo(0, 0); }
+function toast(t){ const e = $('toast'); e.textContent = t; e.classList.add('on'); setTimeout(() => e.classList.remove('on'), 1800); }
+
+/* ========== パラメータ ========== */
+const PN = {hp: '体力', mind: '精神力', act: '行動力', bun: '文系力', ri: '理系力', com: 'コミュ力', spec: '専門性'};
+const GENRES = {it: 'IT・テクノロジー', fin: 'お金・経済', make: 'ものづくり', people: '人・教育', create: 'クリエイティブ'};
+let S;   // 人生の状態
+function newState(){
+  return {age: 7, p: {hp: 30, mind: 30, act: 30, bun: 30, ri: 30, com: 30, spec: 0}, genre: 'it', money: 0, income: 0,
+    edu: '', job: null, kind: '', done: new Set(), flags: {}, log: [], incomes: [], quiz: {bun: 0, ri: 0}};
+}
+
+/* ========== 能力診断（テスト＋アンケート） ========== */
+const QUIZ = [
+  {tag: 'Webテスト｜読解', q: '「彼の提案は斬新だったが、実現可能性に乏しかった」\nこの文の内容として正しいものは？', opts: [['提案は新しいが、実現は難しそうだった', 1], ['提案は古いが、すぐ実現できた', 0], ['提案は新しく、すぐ実現できた', 0], ['提案はありきたりで、実現も難しかった', 0]], k: 'bun'},
+  {tag: 'Webテスト｜計算', q: '定価2,000円の商品を2割引きにし、さらにその1割を引きました。\n支払う金額は？', opts: [['1,400円', 0], ['1,440円', 1], ['1,460円', 0], ['1,500円', 0]], k: 'ri'},
+  {tag: 'Webテスト｜論理', q: '「雨が降ると、地面がぬれる」が正しいとき、必ず正しいと言えるのは？', opts: [['地面がぬれていれば、雨が降った', 0], ['雨が降らなければ、地面はぬれない', 0], ['地面がぬれていなければ、雨は降っていない', 1], ['どれも言えない', 0]], k: 'ri'},
+  {tag: 'Webテスト｜言語', q: '取引先に送るメールとして、敬語が正しいのは？', opts: [['資料を拝見させていただきました', 0], ['資料を拝見しました', 1], ['資料をご拝見しました', 0], ['資料を見られました', 0]], k: 'bun'},
+  {tag: 'アンケート', q: '運動の習慣はありますか？', opts: [['ほぼ毎日動いている', 3], ['週に1〜2回くらい', 2], ['たまに歩くくらい', 1], ['ほとんど動かない', 0]], k: 'hp'},
+  {tag: 'アンケート', q: '失敗して落ち込んだとき、立ち直るのは？', opts: [['一晩寝ればケロッとしている', 3], ['数日あれば戻る', 2], ['けっこう引きずる', 1], ['ずっと考えてしまう', 0]], k: 'mind'},
+  {tag: 'アンケート', q: 'やってみたいことを思いついたら？', opts: [['その日のうちに動く', 3], ['計画を立ててから動く', 2], ['しばらく様子を見る', 1], ['思うだけで終わることが多い', 0]], k: 'act'},
+  {tag: 'アンケート', q: '初対面の人との会話は？', opts: [['得意。自分から話しかける', 3], ['話しかけられれば楽しく話せる', 2], ['ちょっと緊張する', 1], ['かなり苦手', 0]], k: 'com'},
+  {tag: 'アンケート', q: '人前で意見を言うのは？', opts: [['むしろ好き', 3], ['必要なら言える', 2], ['できれば避けたい', 1], ['ほぼ言えない', 0]], k: 'com'},
+  {tag: 'アンケート', q: 'いちばん興味があるジャンルは？', opts: [['💻 IT・テクノロジー', 'it'], ['💴 お金・経済', 'fin'], ['🔧 ものづくり', 'make'], ['🤝 人・教育', 'people'], ['🎨 クリエイティブ', 'create']], k: 'genre'},
+];
+let qi = 0, ans = {};
+function drawQ(){
+  const q = QUIZ[qi];
+  $('qProg').style.width = (qi / QUIZ.length * 100) + '%';
+  $('qTag').textContent = `${q.tag}　${qi + 1} / ${QUIZ.length}`;
+  $('qText').textContent = q.q;
+  $('qOpts').innerHTML = q.opts.map((o, i) => `<button class="opt" data-i="${i}">${esc(o[0])}</button>`).join('');
+  $('qOpts').querySelectorAll('.opt').forEach(b => b.onclick = () => {
+    const v = q.opts[+b.dataset.i][1];
+    (ans[q.k] = ans[q.k] || []).push(v);
+    qi++; qi < QUIZ.length ? drawQ() : diag();
+  });
+}
+function diag(){
+  S = newState();
+  const sum = k => (ans[k] || []).reduce((a, b) => a + b, 0);
+  const p = S.p;
+  p.bun = 25 + sum('bun') * 12 + Math.floor(R() * 8);
+  p.ri = 25 + sum('ri') * 12 + Math.floor(R() * 8);
+  p.hp = 22 + sum('hp') * 9 + Math.floor(R() * 8);
+  p.mind = 22 + sum('mind') * 9 + Math.floor(R() * 8);
+  p.act = 22 + sum('act') * 9 + Math.floor(R() * 8);
+  p.com = 20 + sum('com') * 5 + Math.floor(R() * 8);
+  p.spec = 0;
+  S.genre = (ans.genre || ['it'])[0];
+  S.quiz = {bun: sum('bun'), ri: sum('ri')};
+  const top = Object.entries(p).filter(([k]) => k !== 'spec').sort((a, b) => b[1] - a[1]);
+  const type = {bun: '言葉で人を動かす「論客」タイプ', ri: '数字とロジックの「参謀」タイプ', hp: '体力勝負の「タフガイ」タイプ', mind: '折れない心の「鋼メンタル」タイプ', act: 'まず動く「突撃隊長」タイプ', com: '誰とでも話せる「人たらし」タイプ'}[top[0][0]];
+  $('dTitle').textContent = type;
+  $('dText').textContent = `テスト正答：読解・言語 ${S.quiz.bun}/2問、計算・論理 ${S.quiz.ri}/2問\n興味のあるジャンル：${GENRES[S.genre]}\n\nこの能力を持って、7歳から人生がはじまります。パラメータは選択しだいで伸びたり下がったりします。`;
+  $('dBars').innerHTML = barsHtml(true);
+  show('s-diag');
+}
+function barsHtml(light){
+  return Object.keys(PN).map(k => `<div style="display:flex;align-items:center;gap:8px;font-size:13px;font-weight:700;margin:5px 0">
+    <span style="width:4.5em">${PN[k]}</span><i style="flex:1;height:10px;background:#e8edf4;border-radius:5px;overflow:hidden"><b style="display:block;height:100%;width:${S.p[k]}%;background:${light ? '#1565c0' : '#1565c0'};border-radius:5px"></b></i><span style="width:2em;text-align:right">${S.p[k]}</span></div>`).join('');
+}
+
+/* ========== 共通ルール ========== */
+// 確率：能力値 v が基準 base で50%、幅 w で上下
+const chance = (v, base, w = 25, lo = .04, hi = .95) => clamp(.5 + (v - base) / (w * 2), lo, hi);
+const oddsLabel = p => p >= .75 ? ['高', '#e8f5e9', '#2e7d32'] : p >= .45 ? ['中', '#fff8e1', '#a86b00'] : p >= .2 ? ['低', '#fff0e0', '#c25a00'] : ['かなり低', '#ffebee', '#c62828'];
+function apply(eff){
+  const ch = [];
+  for (const [k, v] of Object.entries(eff || {})){
+    if (!v) continue;
+    if (k in S.p){ const old = S.p[k]; S.p[k] = clamp(old + v, 0, 100); if (S.p[k] !== old) ch.push([PN[k], S.p[k] - old]); }
+    else if (k === 'money'){ S.money += v; ch.push(['所持金', v, '万円']); }
+    else if (k === 'income'){ S.income = Math.max(0, S.income + v); ch.push(['年収', v, '万円']); }
+  }
+  return ch;
+}
+function setJob(name, kind, income, industry){
+  const old = S.income;
+  S.job = {name, industry: industry || (S.job && S.job.industry) || ''}; S.kind = kind; S.income = Math.round(income);
+  return [['年収', S.income - old, '万円']];
+}
+function log(t){ S.log.push([S.age, t]); }
+const eduBonus = () => ({top: 15, mid: 5, senmon: -5, high: -12, ronin: 0}[S.edu] || 0);
+const genreName = () => GENRES[S.genre];
+
+/* ========== 就活の業界 ========== */
+const INDUSTRIES = [
+  {id: 'shosha', n: '総合商社', inc: 620, kind: 'big', sc: p => p.com * .45 + p.act * .3 + p.bun * .25 + eduBonus() + 2, base: 72, d: '高年収・海外勤務も。倍率は超高い'},
+  {id: 'gaishi_it', n: '外資系IT企業', inc: 600, kind: 'big', sc: p => p.ri * .4 + p.com * .35 + p.act * .25 + eduBonus() + (S.genre === 'it' ? 8 : 0), base: 68, d: '実力主義。英語と論理がカギ'},
+  {id: 'bank', n: 'メガバンク', inc: 480, kind: 'big', sc: p => p.bun * .5 + p.mind * .3 + p.com * .2 + eduBonus() + (S.genre === 'fin' ? 8 : 0), base: 58, d: '安定と年功序列。体育会的な一面も'},
+  {id: 'maker', n: '大手メーカー', inc: 470, kind: 'big', sc: p => p.ri * .5 + p.mind * .25 + p.com * .25 + eduBonus() + (S.genre === 'make' ? 8 : 0), base: 58, d: '技術力と安定。転勤あり'},
+  {id: 'ad', n: '大手広告代理店', inc: 520, kind: 'big', sc: p => p.com * .5 + p.act * .3 + p.hp * .2 + eduBonus() + (S.genre === 'create' ? 8 : 0), base: 64, d: '華やかだが激務と噂'},
+  {id: 'sier', n: '大手SIer', inc: 440, kind: 'big', sc: p => p.ri * .45 + p.bun * .3 + p.mind * .25 + eduBonus() + (S.genre === 'it' ? 6 : 0), base: 50, d: '大規模システム開発。調整力が大事'},
+  {id: 'koumuin', n: '公務員', inc: 400, kind: 'stable', sc: p => p.bun * .6 + p.mind * .4 + eduBonus(), base: 52, d: '安定は抜群。年収は上がりにくい'},
+  {id: 'venture', n: 'ITベンチャー', inc: 400, kind: 'mid', sc: p => p.act * .5 + p.ri * .25 + p.com * .25 + (S.genre === 'it' ? 6 : 0), base: 45, d: '成長は速いが会社の未来は読めない'},
+  {id: 'trade', n: '中堅商社', inc: 420, kind: 'mid', sc: p => p.com * .5 + p.act * .3 + p.bun * .2 + eduBonus() / 2, base: 45, d: '営業が中心。泥くさい'},
+  {id: 'school', n: '教育・人材サービス', inc: 380, kind: 'mid', sc: p => p.com * .5 + p.bun * .3 + p.mind * .2 + (S.genre === 'people' ? 8 : 0), base: 42, d: '人の役に立てる。年収はそこそこ'},
+  {id: 'local', n: '地元の中小企業', inc: 330, kind: 'small', sc: p => 60 + p.com * .1, base: 30, d: 'ほぼ確実に受かる。年収は控えめ'},
+];
+const NONGRAD = [
+  {id: 'craft', n: '職人・技能職', inc: 320, kind: 'small', sc: p => p.hp * .5 + p.mind * .3 + p.spec * .2 + 20, base: 40, d: '腕一本。手に職がつく'},
+  {id: 'retail', n: '大手小売の店舗社員', inc: 330, kind: 'small', sc: p => p.com * .5 + p.hp * .3 + 25, base: 35, d: '体力勝負。店長を目指す道も'},
+  {id: 'factory', n: 'メーカーの工場勤務', inc: 360, kind: 'small', sc: p => p.hp * .5 + p.mind * .3 + 25, base: 38, d: '夜勤手当で意外と稼げる'},
+  {id: 'it_eng', n: 'IT企業のエンジニア', inc: 360, kind: 'mid', sc: p => p.ri * .5 + p.spec * .4 + (S.genre === 'it' ? 10 : 0), base: 50, d: '専門スキルがあれば学歴不問'},
+  {id: 'design', n: 'デザイン事務所', inc: 300, kind: 'small', sc: p => p.spec * .5 + p.act * .3 + (S.genre === 'create' ? 12 : 0) + 10, base: 45, d: '好きを仕事に。下積みは長い'},
+  {id: 'local', n: '地元の中小企業', inc: 320, kind: 'small', sc: p => 60, base: 30, d: 'ほぼ確実に受かる。年収は控えめ'},
+];
+function jobChoices(list){
+  const all = list.map(x => ({...x, prob: chance(x.sc(S.p), x.base, 22)}));
+  const byInc = all.slice().sort((a, b) => b.inc - a.inc);
+  const out = [];
+  const add = x => { if (x && !out.includes(x) && out.length < 5) out.push(x); };
+  byInc.filter(x => x.prob >= .08).slice(0, 2).forEach(add);                         // 背伸び
+  all.slice().sort((a, b) => Math.abs(a.prob - .6) - Math.abs(b.prob - .6)).forEach(add); // 実力相応
+  add(all.find(x => x.id === 'local'));                                               // 安全
+  while (out.length > 5) out.splice(3, 1);
+  if (!out.find(x => x.id === 'local')){ out[4] = all.find(x => x.id === 'local'); }
+  return out.sort((a, b) => b.inc - a.inc);
+}
+
+/* ========== 転職先 ========== */
+function changeTargets(second){
+  const p = S.p, t = [];
+  const consulScore = (p.bun + p.ri) / 2 * .45 + p.com * .3 + p.spec * .15 + p.act * .1;
+  t.push({id: 'consul', n: 'コンサルティングファーム', d: '年収アップの定番ルート。激務だが成長は早い', score: consulScore, base: 62, inc: 720});
+  if (S.kind !== 'big' && S.kind !== 'gaishi') t.push({id: 'bigco', n: '同業界の大手企業', d: '今の経験を活かして大手へ', score: p.spec * .5 + p.com * .25 + p.bun * .25, base: 52, inc: S.income + 110});
+  t.push({id: 'gaishi', n: '外資系企業', d: '実力主義。成果を出せば年収は青天井', score: p.com * .4 + p.act * .3 + p.spec * .3, base: 62, inc: S.income + 190, req: {com: 50}});
+  t.push({id: 'it', n: '未経験でIT・Web業界へ', d: '伸びる業界で一からやり直す', score: p.ri * .4 + p.act * .4 + p.mind * .2, base: 45, inc: Math.max(380, S.income - 40)});
+  if (second) t.push({id: 'up', n: '年収アップを狙って同職種で転職', d: '慣れた仕事で条件だけ上げる', score: p.spec * .6 + p.com * .4, base: 50, inc: S.income + 90});
+  return t;
+}
+
+/* ========== イベント ==========
+   when(S): 発生する条件　text: 本文　choices(): 選択肢 {label, sub, req:{能力:最低値}, odds, go():結果} */
+const EV = [];
+const E = o => EV.push(o);
+
+/* ---- 小学生 ---- */
+E({id: 'e_play', age: 8, stage: '小学生', title: '放課後、なにをする？', text: () => 'チャイムが鳴った。友だちは校庭へ、図書室へ、まっすぐ家へ。あなたは——',
+  choices: () => [
+    {label: '校庭で日が暮れるまで遊ぶ', go: () => ({t: '泥だらけで帰って怒られた。でも友だちは増えた。', e: {hp: 8, com: 5}})},
+    {label: '図書室で本を読みあさる', go: () => ({t: '気づけば図書カードは3枚目。言葉が自然と身についた。', e: {bun: 9, mind: 2}})},
+    {label: 'プログラミング教室に通う', sub: '親に頼み込む', go: () => { if (S.genre === 'it') S.p.spec += 3; return {t: '小さなゲームを作って親に見せた。「天才か」と言われた。', e: {ri: 8, act: 3}}; }},
+    {label: '家でゲーム三昧', go: () => ({t: '攻略サイトなしで全クリ。集中力だけは誰にも負けない。', e: {mind: 5, ri: 3, hp: -3}})},
+  ]});
+E({id: 'e_iinchou', age: 10, stage: '小学生', title: '学級委員を決めることになった', text: () => '先生「だれか立候補する人ー？」\n教室が静まり返る。',
+  choices: () => [
+    {label: '手を挙げる', req: {act: 30}, odds: () => chance(S.p.com, 35), go: () => R() < chance(S.p.com, 35)
+      ? ({t: '見事当選！ クラスをまとめる経験は、思った以上に大変で楽しかった。', e: {com: 7, act: 5, mind: 3}, ok: 1})
+      : ({t: '人気者のライバルに負けた。悔しさをバネにしよう。', e: {mind: 4, act: 2}, ok: 0})},
+    {label: '友だちを推薦する', go: () => ({t: '友だちが当選。「お前のおかげだ」と感謝された。', e: {com: 4}})},
+    {label: '目を合わせないようにする', go: () => ({t: '無事に回避。平和な1年だった。', e: {mind: 2}})},
+  ]});
+/* ---- 中学生 ---- */
+E({id: 'e_club', age: 13, stage: '中学生', title: '部活を決める', text: () => '中学生になった。部活の勧誘ポスターが廊下を埋めつくしている。',
+  choices: () => [
+    {label: '強豪の運動部に入る', req: {hp: 35}, go: () => ({t: '毎朝6時から朝練。先輩は怖いが、体と心は確実に鍛えられた。', e: {hp: 12, mind: 7, com: 3}})},
+    {label: '吹奏楽部・合唱部', go: () => ({t: 'ひとつの音を全員で作る経験。チームで動く力がついた。', e: {com: 6, mind: 4, hp: 2}})},
+    {label: '科学部でロボットづくり', go: () => { if (S.genre === 'make' || S.genre === 'it') S.p.spec += 4; return {t: '大会で入賞。理系の楽しさにハマった。', e: {ri: 10, act: 2}}; }},
+    {label: '帰宅部で塾に通う', go: () => ({t: '成績はぐんぐん上がった。放課後の思い出は少なめ。', e: {bun: 6, ri: 6, com: -2}})},
+  ]});
+E({id: 'e_test', age: 14, stage: '中学生', title: '明日は期末テスト', text: () => 'まったく勉強していない。時計の針は夜9時をさしている。',
+  choices: () => [
+    {label: '徹夜で一夜漬け', go: () => R() < .5 ? ({t: 'ヤマが当たって平均点越え！ ただし翌日は保健室で寝た。', e: {bun: 3, ri: 3, hp: -5}, ok: 1}) : ({t: 'ヤマが外れた上に寝不足。散々だった。', e: {hp: -6, mind: -3}, ok: 0})},
+    {label: '今日から毎日コツコツやると決める', req: {mind: 35}, go: () => ({t: '次のテストから成績が安定した。習慣は才能に勝る。', e: {bun: 5, ri: 5, mind: 4}})},
+    {label: 'あきらめて寝る', go: () => ({t: '赤点ギリギリ。でもよく眠れた。', e: {hp: 3, bun: -2, ri: -2}})},
+  ]});
+/* ---- 高校 ---- */
+E({id: 'e_course', age: 16, stage: '高校生', title: '文系？ 理系？ それとも…', text: () => '進路希望調査の紙が配られた。将来を決める最初の分かれ道だ。',
+  choices: () => [
+    {label: '文系に進む', go: () => { S.flags.bunkei = 1; return {t: '国語と社会を中心に。読む・書く力がさらに伸びた。', e: {bun: 9}}; }},
+    {label: '理系に進む', req: {ri: 40}, go: () => { S.flags.rikei = 1; return {t: '数学と物理漬けの日々。論理的に考えるクセがついた。', e: {ri: 9}}; }},
+    {label: '専門学校を目指して技術を磨く', go: () => { S.flags.senmon = 1; return {t: `${genreName()}の道へ。早くから手に職をつけることにした。`, e: {spec: 14, act: 3}}; }},
+    {label: '高校を出たら働くつもりで、とりあえず卒業を目指す', go: () => { S.flags.work18 = 1; return {t: '勉強は最低限。バイトで社会を先取りする。', e: {com: 4, money: 20}}; }},
+  ]});
+E({id: 'e_baito', age: 17, stage: '高校生', title: 'アルバイトを始める？', text: () => '友だちの何人かがバイトを始めた。お金があれば行動範囲も広がる。',
+  choices: () => [
+    {label: '飲食店で接客', go: () => ({t: '理不尽なクレームにも笑顔で対応。コミュ力が爆上がりした。', e: {com: 9, mind: 3, money: 30}})},
+    {label: '個別指導塾の講師', req: {bun: 45}, go: () => ({t: '教えることで自分の理解も深まった。時給も高め。', e: {bun: 4, ri: 3, com: 4, money: 40}})},
+    {label: 'バイトはせず勉強に集中', go: () => ({t: '模試の判定がワンランク上がった。', e: {bun: 5, ri: 5}})},
+    {label: '動画編集の在宅バイト', req: {act: 40}, go: () => { if (S.genre === 'create' || S.genre === 'it') S.p.spec += 5; return {t: '納期に追われる日々。でもスキルは本物になった。', e: {act: 4, ri: 2, money: 25}}; }},
+  ]});
+E({id: 'e_exam', age: 18, stage: '高校生', title: '進路を決める', when: () => !S.flags.work18 && !S.flags.senmon,
+  text: () => `いよいよ受験。今の実力だと——\n文系力 ${S.p.bun}／理系力 ${S.p.ri}`,
+  choices: () => {
+    const v = Math.max(S.p.bun, S.p.ri);
+    return [
+      {label: '難関大学に挑戦する', odds: () => chance(v, 60, 18), go: () => {
+        if (R() < chance(v, 60, 18)){ S.edu = 'top'; log('難関大学に合格'); return {t: '合格！ 掲示板の前で叫んだ。周りは優秀な人ばかりだ。', e: {mind: 5, act: 3}, ok: 1}; }
+        S.flags.examFail = 1; return {t: '不合格…。春の空がやけに青い。', e: {mind: -6}, ok: 0, next: 'e_ronin'};
+      }},
+      {label: '中堅大学に進む', odds: () => chance(v, 40, 18, .3), go: () => {
+        if (R() < chance(v, 40, 18, .3)){ S.edu = 'mid'; log('中堅大学に進学'); return {t: '無事に合格。自分のペースで大学生活を楽しめそうだ。', e: {mind: 3}, ok: 1}; }
+        S.edu = 'senmon'; log('専門学校に進学'); return {t: 'まさかの不合格。急きょ専門学校へ進むことにした。', e: {mind: -4, spec: 8}, ok: 0};
+      }},
+      {label: '専門学校に進む', go: () => { S.edu = 'senmon'; log('専門学校に進学'); return {t: `${genreName()}の専門学校へ。実践的なスキルを身につける。`, e: {spec: 12}}; }},
+      {label: '就職する', go: () => { S.edu = 'high'; S.flags.work18 = 1; log('高卒で就職を決意'); return {t: '早く社会に出て稼ぐ道を選んだ。', e: {act: 3}}; }},
+    ];
+  }});
+E({id: 'e_ronin', age: 18, stage: '浪人', title: '浪人する？', when: () => S.flags.examFail && !S.edu, text: () => '第一志望に落ちた。滑り止めには受かっている。',
+  choices: () => [
+    {label: '1年浪人して再挑戦', go: () => { S.age++; const v = Math.max(S.p.bun, S.p.ri) + 8; if (R() < chance(v, 58, 18)){ S.edu = 'top'; log('浪人して難関大学に合格'); return {t: '1年間の努力が実った。浪人の経験は一生の財産だ。', e: {bun: 5, ri: 5, mind: 6}, ok: 1}; } S.edu = 'mid'; log('浪人の末、中堅大学に進学'); return {t: '2度目も届かなかった。中堅大学で巻き返しを誓う。', e: {bun: 3, ri: 3, mind: -4}, ok: 0}; }},
+    {label: '滑り止めの大学に進む', go: () => { S.edu = 'mid'; log('中堅大学に進学'); return {t: '気持ちを切り替えて大学生活をスタート。', e: {mind: 2}}; }},
+  ]});
+E({id: 'e_senmon_go', age: 18, stage: '進路', title: '専門学校に進む', when: () => S.flags.senmon && !S.edu, text: () => `${genreName()}の専門学校に入学した。`,
+  choices: () => [
+    {label: '資格取得に全力', go: () => { S.edu = 'senmon'; log('専門学校に進学'); return {t: '在学中に資格をいくつも取得。即戦力として期待されそうだ。', e: {spec: 12, mind: 3}}; }},
+    {label: '学外の仲間と作品づくり', req: {act: 40}, go: () => { S.edu = 'senmon'; log('専門学校に進学'); return {t: '作品がSNSで少しバズった。人脈も広がった。', e: {spec: 9, com: 5, act: 3}}; }},
+  ]});
+E({id: 'e_work18', age: 18, stage: '就職', title: '高卒で就職先を選ぶ', when: () => S.flags.work18 && (!S.edu || S.edu === 'high'),
+  text: () => '高校の就職課に求人票が並んでいる。', choices: () => { S.edu = 'high'; return jobPickChoices(NONGRAD, 18); }});
+E({id: 'e_senmon_job', age: 20, stage: '就活', title: '専門学校卒で就職先を選ぶ', when: () => S.edu === 'senmon',
+  text: () => '卒業制作を終え、就職活動の季節がやってきた。', choices: () => jobPickChoices(NONGRAD, 20)});
+/* ---- 大学 ---- */
+const isUni = () => S.edu === 'top' || S.edu === 'mid';
+E({id: 'e_circle', age: 19, stage: '大学生', title: 'サークル選び', when: isUni, text: () => '大学の新歓は戦場だ。ビラを何十枚ももらった。',
+  choices: () => [
+    {label: '体育会の部活', req: {hp: 45}, go: () => { S.flags.taiikukai = 1; return {t: '上下関係は厳しいが、根性と人脈は一生モノ。就活でもウケが良いらしい。', e: {hp: 9, mind: 8, com: 5}}; }},
+    {label: '飲みサーで青春を謳歌', go: () => ({t: '友だちは100人できた。単位は危うい。', e: {com: 10, bun: -3, hp: -2}})},
+    {label: 'ゼミ・研究に打ち込む', go: () => ({t: '教授に気に入られ、論文の書き方を叩きこまれた。', e: {bun: 7, ri: 7}})},
+    {label: '学生起業サークル', req: {act: 45}, go: () => { S.flags.kigyou = 1; return {t: 'ビジネスコンテストで入賞。行動力だけは誰にも負けない。', e: {act: 9, spec: 6, com: 4}}; }},
+  ]});
+E({id: 'e_intern', age: 20, stage: '大学生', title: '大学3年の夏、どう過ごす？', when: isUni, text: () => '周りが「インターン」「留学」と騒ぎ始めた。',
+  choices: () => [
+    {label: 'ベンチャーで長期インターン', req: {act: 40}, go: () => { S.flags.intern = 1; return {t: '社員と同じ仕事を任された。社会人1年目並みの経験値を得た。', e: {spec: 10, act: 5, com: 4}}; }},
+    {label: '1年間の海外留学', req: {money: 30}, go: () => ({t: '英語で議論できるようになった。視野が一気に広がった。', e: {bun: 6, com: 6, act: 6, money: -50}})},
+    {label: 'バイトで稼ぎまくる', go: () => ({t: '貯金がたまった。社会勉強にもなった。', e: {money: 80, com: 4, hp: -2}})},
+    {label: 'のんびり過ごす', go: () => ({t: '最高の夏休み。でも就活で話すネタがない…。', e: {mind: 5, act: -3}})},
+  ]});
+E({id: 'e_shikaku', age: 21, stage: '大学生', title: '資格を取っておく？', when: isUni, text: () => '就活を前に、何か武器がほしい。',
+  choices: () => [
+    {label: 'TOEIC 800点を目指す', odds: () => chance(S.p.bun, 50), go: () => R() < chance(S.p.bun, 50) ? ({t: '820点を達成！ 履歴書に書ける武器ができた。', e: {bun: 5, spec: 5}, ok: 1}) : ({t: '650点止まり。でも勉強したことは無駄じゃない。', e: {bun: 3}, ok: 0})},
+    {label: '簿記2級', odds: () => chance((S.p.bun + S.p.ri) / 2, 48), go: () => { const ok = R() < chance((S.p.bun + S.p.ri) / 2, 48); if (ok && S.genre !== 'fin' && R() < .3) S.genre = 'fin'; return ok ? {t: '合格！ 会社の数字が読めるようになった。', e: {ri: 4, spec: 6}, ok: 1} : {t: '不合格…。商業簿記の壁は厚かった。', e: {ri: 2}, ok: 0}; }},
+    {label: '基本情報技術者', odds: () => chance(S.p.ri, 50), go: () => R() < chance(S.p.ri, 50) ? ({t: '合格！ ITの基礎がしっかり身についた。', e: {ri: 5, spec: 6}, ok: 1}) : ({t: '午後試験で撃沈。来年また挑戦だ。', e: {ri: 2}, ok: 0})},
+    {label: '資格より遊ぶ', go: () => ({t: '今しかできないこともある。', e: {mind: 4, com: 3}})},
+  ]});
+E({id: 'e_shukatsu', age: 22, stage: '就活', title: '就職活動・志望業界を選ぶ', when: isUni,
+  text: () => `リクルートスーツに袖を通した。あなたの能力で狙えそうな業界は——\n（★が多いほど内定しやすい）`, choices: () => jobPickChoices(INDUSTRIES, 22)});
+function jobPickChoices(list, age){
+  return jobChoices(list).map(x => ({label: x.n, sub: `${x.d}｜初任給 年収${x.inc}万円`, stars: x.prob, go: () => {
+    if (R() < x.prob){ log(`${x.n}に就職`); const ch = setJob(x.n, x.kind, x.inc, x.n); return {t: `内定！ ${x.n}で社会人生活がスタートする。`, e: {mind: 4}, extra: ch, ok: 1}; }
+    S.flags.shukatsuFail = x.n; return {t: `${x.n}からの通知は「今回はご縁がなかったということで…」。\n他の選考も軒並み落ちてしまった。`, e: {mind: -8}, ok: 0, next: 'e_fail'};
+  }}));
+}
+E({id: 'e_fail', age: 22, stage: '就活', title: '内定ゼロ…どうする？', when: () => S.flags.shukatsuFail && !S.job,
+  text: () => '卒業が近づいている。同級生は内定祝いで盛り上がっている。',
+  choices: () => [
+    {label: '二次募集の中小企業に滑り込む', go: () => { const black = R() < .5; log(black ? 'ブラック企業に就職' : '中小企業に就職'); const ch = setJob(black ? '株式会社ガンバリマス（中小）' : '地元の中小企業', black ? 'black' : 'small', black ? 300 : 320); return {t: black ? '入社してわかった。ここはブラック企業だ…。毎日終電、休日出勤は当たり前。' : 'こぢんまりした会社だが、雰囲気は悪くない。', e: black ? {hp: -5} : {mind: 2}, extra: ch, ok: black ? 0 : 1}; }},
+    {label: 'フリーターで食いつなぐ', go: () => { log('フリーターになる'); const ch = setJob('フリーター（コンビニ・倉庫）', 'freeter', 200); return {t: '自由だけど将来は不安。底辺人生の始まりかもしれない…。', e: {mind: -4}, extra: ch, ok: 0}; }},
+    {label: '就職浪人してもう一度挑戦', req: {mind: 40}, go: () => { S.age++; const list = INDUSTRIES.map(x => ({...x, prob: chance(x.sc(S.p) - 6, x.base, 22)})).sort((a, b) => b.prob - a.prob); const x = list.find(y => y.prob > .5 && y.kind !== 'small') || list[0]; log(`就職浪人して${x.n}に就職`); const ch = setJob(x.n, x.kind, x.inc - 20, x.n); return {t: `1年かけて自己分析をやり直し、${x.n}から内定！`, e: {mind: 4, act: 3}, extra: ch, ok: 1}; }},
+  ]});
+
+/* ---- 新卒〜20代 ---- */
+const working = () => !!S.job;
+E({id: 'e_boss', age: 23, stage: '社会人1年目', title: '上司ガチャ', when: working, text: () => {
+  S.flags.boss = S.flags.boss || pick(['tsume', 'yasashi', 'houchi']);
+  return {tsume: '配属先の上司は、会議で部下を詰めることで有名な人だった。\n「で、結論は？ 根拠は？ それ意味ある？」', yasashi: '上司はとても優しい。…が、仕事はほとんど教えてくれない。', houchi: '上司は忙しすぎて、あなたのことを放置気味だ。'}[S.flags.boss];
+}, choices: () => S.flags.boss === 'tsume' ? [
+    {label: '食らいついて成長の糧にする', req: {mind: 40}, go: () => ({t: '半年後、あなたの資料は誰よりも論理的になっていた。', e: {bun: 6, ri: 4, mind: 3, spec: 5}})},
+    {label: '人事に異動を相談する', req: {com: 40}, go: () => ({t: '別の部署へ異動。ストレスは減ったが、少し回り道に。', e: {mind: 4, spec: 2}})},
+    {label: 'ひたすら耐える', go: () => S.p.mind < 40 ? ({t: '毎晩眠れない。体と心がすり減っていく…。', e: {mind: -12, hp: -8}, ok: 0}) : ({t: 'なんとか耐えきった。打たれ強さだけは身についた。', e: {mind: 5, hp: -3}})},
+  ] : [
+    {label: '自分から仕事を取りにいく', req: {act: 40}, go: () => ({t: '「やる気のある新人」として評判に。大きな仕事を任されはじめた。', e: {act: 4, spec: 7, com: 3}})},
+    {label: '言われたことを確実にこなす', go: () => ({t: 'ミスのない仕事ぶりで信頼を得た。', e: {spec: 4, mind: 2}})},
+    {label: 'ゆるく働いて定時で帰る', go: () => ({t: '毎日が平和。成長してる実感は…あまりない。', e: {mind: 4, hp: 3, spec: 1}})},
+  ]});
+E({id: 'e_black', age: 24, stage: '社会人', title: 'もう限界かもしれない', when: () => S.kind === 'black', text: () => '月の残業は100時間を超えた。上司は「みんなやってる」と言う。',
+  choices: () => [
+    {label: '辞めてしまう', go: () => { log('ブラック企業を退職'); const ch = setJob('フリーター（つなぎのバイト）', 'freeter', 210); return {t: '退職届を叩きつけた。心は軽い。財布も軽い。', e: {mind: 8, hp: 5}, extra: ch}; }},
+    {label: '耐えて実績を積む', go: () => ({t: 'スキルは確実についた。ただ、体は悲鳴をあげている。', e: {spec: 8, hp: -12, mind: -6, income: 20}})},
+    {label: '働きながら資格の勉強を始める', req: {mind: 45}, go: () => ({t: '睡眠時間を削って勉強。いつか抜け出すための武器を磨く。', e: {spec: 6, bun: 4, ri: 4, hp: -6}})},
+  ]});
+E({id: 'e_freeter', age: 24, stage: 'フリーター', title: 'このままでいいのか？', when: () => S.kind === 'freeter', text: () => 'バイトの掛け持ちで生活はできる。でも、同級生のSNSがまぶしい。',
+  choices: () => [
+    {label: '職業訓練に通ってスキルをつける', req: {act: 35}, go: () => { const ch = setJob('派遣社員（事務）', 'small', 280); log('職業訓練を経て派遣社員に'); return {t: '半年の訓練でPCスキルを習得。派遣社員として働きはじめた。', e: {spec: 10, ri: 4}, extra: ch, ok: 1}; }},
+    {label: '独学でプログラミングを学ぶ', req: {ri: 45}, go: () => { const ch = setJob('受託開発会社のエンジニア', 'small', 320); log('独学でエンジニアに'); if (S.genre !== 'it') S.genre = 'it'; return {t: '毎晩コードを書き続け、小さな開発会社に採用された！', e: {spec: 12, ri: 5, act: 4}, extra: ch, ok: 1}; }},
+    {label: '今は気楽に生きる', go: () => ({t: '自由な時間でゲームと昼寝。でも貯金は増えない。', e: {mind: 3, act: -3}})},
+  ]});
+E({id: 'e_style', age: 24, stage: '社会人2年目', title: '仕事に慣れてきた。どう働く？', when: () => working() && S.kind !== 'freeter', text: () => '仕事の要領がわかってきた。ここからの働き方で差がつく。',
+  choices: () => [
+    {label: '残業してでも成果を出す', req: {hp: 35}, go: () => ({t: '同期で一番の成績。ただし体力は削られた。', e: {spec: 9, hp: -8, income: 30}})},
+    {label: '定時で帰って自己研鑽', go: () => ({t: '夜はビジネス書とオンライン講座。じわじわ実力がつく。', e: {bun: 5, ri: 4, spec: 4}})},
+    {label: '社内の人脈づくりに力を入れる', go: () => ({t: '飲み会皆勤賞。いろんな部署に顔が利くようになった。', e: {com: 8, hp: -3}})},
+    {label: '副業を始めてみる', req: {act: 50}, go: () => ({t: 'ブログとSNS運用で月3万円の副収入。', e: {act: 4, spec: 3, money: 30}})},
+  ]});
+E({id: 'e_kouhai', age: 25, stage: '社会人3年目', title: '後輩の教育係を任された', when: () => working() && S.kind !== 'freeter', text: () => '新人がひとり配属された。どうやら、かなりの曲者らしい。',
+  choices: () => [
+    {label: 'じっくり向き合う', go: () => ({t: '半年後、後輩は見違えるほど成長した。人に教える力がついた。', e: {com: 7, mind: 3}})},
+    {label: '背中で見せる', req: {spec: 30}, go: () => ({t: '後輩は黙ってあなたの仕事を真似した。評価も上々。', e: {spec: 4, com: 3}})},
+    {label: '正直、手に負えない', go: () => ({t: '後輩は3ヶ月で辞めてしまった…。', e: {mind: -5}})},
+  ]});
+E({id: 'e_douki', age: 26, stage: '社会人4年目', title: '同期が転職した', when: working, text: () => {
+  const who = pick(['コンサルに転職した同期', '外資に転職した同期', 'ベンチャーに移った同期']);
+  S.flags.douki = who;
+  return `${who}と久しぶりに飲みに行った。\n「年収、100万以上あがったよ。お前も今のままでいいの？」\n…その言葉が、頭から離れない。`;
+}, choices: () => [
+    {label: '話を詳しく聞いてみる', go: () => ({t: '転職市場のリアルを教えてもらった。自分の市場価値が気になってきた。', e: {act: 4}})},
+    {label: '自分は自分、と受け流す', go: () => ({t: '気にしないふりをした。でも、帰りの電車でずっと考えていた。', e: {mind: 2}})},
+  ]});
+
+/* ---- 転職（必ず発生） ---- */
+E({id: 'e_change', age: 27, stage: '転職を考える', title: 'このままでいいのか、転職を考える', when: working,
+  text: () => `${S.job.name}で働いて数年。年収は${S.income}万円。\n「このまま定年まで、ここにいるのか？」\n転職サイトを開くと、こんな選択肢が目に入った。`,
+  choices: () => [...changeTargets(false).map(t => ({label: t.n, sub: t.d, req: t.req, odds: () => chance(t.score, t.base, 22), go: () => { S.flags.target = t; return {t: `${t.n}への転職を目指すことにした。\n…ところで、転職エージェントは使う？`, next: 'e_agent'}; }})),
+    {label: '今の会社に残る', sub: '社内で昇進を目指す', go: () => { S.flags.stayed = 1; log('転職せず今の会社に残る'); return {t: '今の場所でがんばると決めた。', e: {mind: 3}}; }}]});
+E({id: 'e_agent', age: 27, stage: '転職活動', title: '転職エージェントを使う？', when: () => S.flags.target && !S.flags.agentAsked,
+  text: () => `目指すのは「${S.flags.target.n}」。\nエージェントを使えば、書類添削や面接対策、年収交渉もしてもらえるらしい。`,
+  choices: () => [
+    {label: '転職エージェントを使う', sub: '無料で書類添削・面接対策・年収交渉をしてもらえる', go: () => { S.flags.agentAsked = 1; S.flags.agent = 1; return runChange(true); }},
+    {label: '使わずに自分で応募する', sub: '気楽だが、対策は自己流', go: () => { S.flags.agentAsked = 1; S.flags.agent = 0; return runChange(false); }},
+  ]});
+function runChange(agent, second){
+  const t = S.flags.target;
+  let extra = [], pre = '';
+  if (agent){
+    extra = apply({bun: 5, com: 5, spec: 2});
+    pre = 'エージェントと職務経歴書を練り直し、模擬面接を3回こなした。\n';
+  }
+  const score = t.id === 'consul' ? ((S.p.bun + S.p.ri) / 2 * .45 + S.p.com * .3 + S.p.spec * .15 + S.p.act * .1) : t.score + (agent ? 4 : 0);
+  let prob = chance(score, t.base, 22);
+  prob = agent ? clamp(prob + .2, 0, .93) : prob * .6;
+  const ok = R() < prob;
+  if (t.id === 'consul'){ S.flags.consulTried = 1; if (!agent) S.flags.consulNoAgent = 1; }
+  if (!ok){
+    if (t.id === 'consul' && !agent) S.flags.consulFailNoAgent = 1;
+    log(`${t.n}への転職に挑戦するも不合格${agent ? '' : '（エージェントなし）'}`);
+    const msg = agent ? `${pre}手応えはあったが、最終面接で惜しくも不合格。\n今の会社で力をつけ直すことにした。`
+      : `自己流で応募したが、書類で${t.id === 'consul' ? 'ケース面接' : '面接'}の対策が足りず、不合格。\n「何が悪かったんだろう…」`;
+    return {t: msg, e: {mind: -6}, extra, ok: 0};
+  }
+  const inc = Math.round(t.inc * (agent ? 1.1 : 0.95));
+  const names = {consul: '外資系コンサルティングファーム', bigco: '業界大手の企業', gaishi: '外資系企業', it: 'IT・Web企業', up: '同職種の好条件企業'};
+  const kinds = {consul: 'consul', bigco: 'big', gaishi: 'gaishi', it: 'mid', up: S.kind === 'small' ? 'mid' : S.kind};
+  extra = extra.concat(setJob(names[t.id], kinds[t.id], Math.max(inc, t.id === 'it' ? inc : S.income + 10)));
+  if (t.id === 'consul'){ S.flags.consulSuccess = 1; S.flags.consulAge = S.age; S.flags.consulAgent = agent; }
+  if (t.id === 'it') S.genre = 'it';
+  log(`${names[t.id]}に転職${agent ? '（エージェント利用）' : ''}`);
+  const msg = `${pre}${agent ? 'エージェントが年収交渉までしてくれて、' : ''}${names[t.id]}から内定！\n年収は${S.income}万円になった。`;
+  return {t: msg, e: {mind: 5, act: 3}, extra, ok: 1};
+}
+
+/* ---- コンサルルート ---- */
+const isConsul = () => S.kind === 'consul';
+E({id: 'c_gekimu', age: 28, stage: 'コンサル1年目', title: '炎上プロジェクトにアサインされた', when: isConsul, text: () => 'クライアントは大手企業の役員。毎週の報告会では鋭い質問が飛んでくる。深夜までスライドを直す日々。',
+  choices: () => [
+    {label: '食らいついて誰よりも手を動かす', req: {hp: 30}, go: () => ({t: '3ヶ月でプロジェクトを立て直した。問題解決力が一気に伸びた。', e: {spec: 14, bun: 5, ri: 5, hp: -10, mind: -3}})},
+    {label: '先輩にやり方を盗みにいく', go: () => ({t: '「仮説から考えろ」——先輩の一言で仕事の質が変わった。', e: {spec: 10, com: 5}})},
+    {label: 'ペースを守って無理しない', go: () => ({t: '評価はそこそこ。でも心と体は健康なまま。', e: {spec: 5, mind: 4}})},
+  ]});
+E({id: 'c_promo', age: 30, stage: 'コンサル3年目', title: '昇進の評価会議', when: isConsul, text: () => '今期の評価で、マネージャーに上がれるかが決まる。',
+  choices: () => [
+    {label: '大型案件の受注に貢献して猛アピール', req: {com: 45}, odds: () => chance(S.p.spec + S.p.com, 110, 30), go: () => R() < chance(S.p.spec + S.p.com, 110, 30)
+      ? (log('コンサルでマネージャーに昇進'), {t: 'マネージャーに昇進！ 年収は大台を突破した。', e: {mind: 5}, extra: setJob('外資系コンサル（マネージャー）', 'consul', 1100), ok: 1})
+      : ({t: '今回は見送り。それでもシニアコンサルとして昇給した。', e: {mind: -3}, extra: setJob('外資系コンサル（シニア）', 'consul', 880), ok: 0})},
+    {label: '目の前の仕事で着実に成果を出す', odds: () => chance(S.p.spec, 55, 25), go: () => R() < chance(S.p.spec, 55, 25)
+      ? (log('コンサルでマネージャーに昇進'), {t: '堅実な仕事ぶりが評価され、マネージャーに昇進！', e: {mind: 4}, extra: setJob('外資系コンサル（マネージャー）', 'consul', 1050), ok: 1})
+      : ({t: 'シニアコンサルに昇格。マネージャーまであと一歩。', extra: setJob('外資系コンサル（シニア）', 'consul', 850), ok: 0})},
+  ]});
+E({id: 'c_next', age: 32, stage: 'コンサル5年目', title: 'コンサルの経験を武器に、次の一手', when: isConsul, text: () => 'コンサルでの経験を積んだあなたに、いろんな道からの誘いが届きはじめた。',
+  choices: () => [
+    {label: 'ファームに残ってパートナーを目指す', go: () => { const m = S.income >= 1000; log('ファームに残りさらに上を目指す'); return {t: m ? 'シニアマネージャーに昇進。年収はさらに上がった。' : 'マネージャーに昇進！ ついに大台に乗った。', e: {spec: 5, hp: -5}, extra: setJob(m ? '外資系コンサル（シニアマネージャー）' : '外資系コンサル（マネージャー）', 'consul', m ? 1400 : 1050), ok: 1}; }},
+    {label: '戦略コンサルへステップアップ', req: {spec: 55}, odds: () => chance((S.p.bun + S.p.ri) / 2 + S.p.spec / 2, 90, 30), go: () => R() < chance((S.p.bun + S.p.ri) / 2 + S.p.spec / 2, 90, 30)
+      ? (log('戦略コンサルに転職'), {t: '戦略コンサルに転職！ 経営トップと向き合う仕事が始まった。', e: {spec: 6}, extra: setJob('戦略コンサルティングファーム', 'consul', 1450), ok: 1})
+      : ({t: 'ケース面接で撃沈。今のファームでもう一度経験を積む。', e: {mind: -3}, extra: setJob('外資系コンサル（マネージャー）', 'consul', Math.max(S.income, 1000)), ok: 0})},
+    {label: '事業会社の経営企画へ', sub: 'ワークライフバランスも重視', go: () => { log('事業会社の経営企画部長に'); return {t: '大手企業の経営企画部へ。コンサル時代の経験がそのまま活きる。', e: {mind: 10, hp: 6}, extra: setJob('大手企業 経営企画部', 'big', 1000), ok: 1}; }},
+    {label: 'PEファンドに挑戦', req: {ri: 60}, odds: () => chance(S.p.ri + S.p.spec, 135, 30, .03, .7), go: () => R() < chance(S.p.ri + S.p.spec, 135, 30, .03, .7)
+      ? (log('PEファンドに転職'), {t: 'PEファンドに転職！ 投資先の企業価値を高める、金融と経営の最前線だ。', e: {spec: 8}, extra: setJob('PEファンド', 'consul', 1900), ok: 1})
+      : ({t: '狭き門だった。ファームに残って経験を重ねる。', e: {mind: -3}, extra: setJob('外資系コンサル（マネージャー）', 'consul', Math.max(S.income, 980)), ok: 0})},
+    {label: 'フリーコンサルとして独立', req: {act: 50}, go: () => { const ok = R() < chance(S.p.com + S.p.spec, 100, 30); log('フリーコンサルとして独立'); return ok ? {t: '人脈から案件が次々と舞い込んだ。月単価100万円超え！', e: {act: 5, mind: 4}, extra: setJob('フリーランスコンサルタント', 'consul', 1350), ok: 1} : {t: '最初の半年は案件が途切れがち。それでも会社員時代と同じくらいは稼げた。', e: {mind: -4}, extra: setJob('フリーランスコンサルタント', 'consul', 900), ok: 0}; }},
+  ]});
+
+/* ---- コンサル以外のルート ---- */
+const notConsul = () => working() && !isConsul();
+E({id: 'n_project', age: 29, stage: '30歳目前', title: '社運をかけた新プロジェクト', when: () => notConsul() && S.kind !== 'freeter', text: () => '会社が新しいプロジェクトを立ち上げる。メンバーを社内公募するらしい。',
+  choices: () => [
+    {label: 'リーダーに立候補する', req: {act: 45}, odds: () => chance(S.p.spec + S.p.com, 90, 30), go: () => R() < chance(S.p.spec + S.p.com, 90, 30)
+      ? (log('新プロジェクトのリーダーに抜擢'), {t: 'プロジェクトは大成功！ 社内表彰され、昇給も決まった。', e: {spec: 10, com: 4, income: Math.round(S.income * .15)}, ok: 1})
+      : ({t: '結果は振るわなかったが、挑戦した経験は財産になった。', e: {spec: 5, mind: -3}, ok: 0})},
+    {label: 'メンバーとして参加', go: () => ({t: 'チームの一員として貢献。新しいスキルが身についた。', e: {spec: 6, income: 20}})},
+    {label: '今の仕事を優先する', go: () => ({t: '慣れた仕事で安定した評価を得た。', e: {mind: 3, income: 10}})},
+  ]});
+E({id: 'n_self', age: 30, stage: '30歳', title: '30歳。自分への投資をどうする？', when: () => working() && !isConsul(), text: () => '30代に入った。体力の衰えを少し感じはじめる。',
+  choices: () => [
+    {label: '副業を本格化させる', req: {act: 50}, go: () => { const ok = R() < chance(S.p.act + S.p.spec, 90, 30); return ok ? {t: '副業の売上が月10万円を超えた！', e: {money: 120, income: 80, spec: 4, hp: -4}, ok: 1} : {t: '思ったほど伸びなかった。でもいい経験になった。', e: {money: 20, spec: 3}, ok: 0}; }},
+    {label: 'MBA・資格の勉強に投資する', req: {money: 100}, go: () => ({t: '夜間のビジネススクールへ。経営の全体像が見えるようになった。', e: {money: -150, bun: 8, ri: 4, spec: 10}})},
+    {label: 'ジムに通って体を作る', go: () => ({t: '健康診断の数値が改善。仕事の集中力も上がった。', e: {hp: 14, mind: 5}})},
+    {label: '家族や趣味の時間を大切にする', go: () => ({t: '心が満たされる毎日。仕事の評価は横ばい。', e: {mind: 10, hp: 4}})},
+  ]});
+E({id: 'n_change2', age: 32, stage: '32歳', title: 'もう一度、転職を考える', when: () => working() && !isConsul() && !S.flags.change2,
+  text: () => `${S.job.name}で年収${S.income}万円。30代前半は、転職市場でまだ勝負できる最後のチャンスとも言われる。`,
+  choices: () => [...changeTargets(true).filter(t => !(t.id === 'consul' && S.flags.consulSuccess)).map(t => ({label: t.id === 'consul' && S.flags.consulTried ? 'コンサルに再挑戦する' : t.n, sub: t.d, req: t.req, odds: () => chance(t.score, t.base, 22), go: () => { S.flags.change2 = 1; S.flags.target = t; S.flags.agentAsked = 0; return {t: `${t.n}への転職を目指す。\n今回は、転職エージェントを使う？`, next: 'e_agent2'}; }})),
+    {label: '今の会社でキャリアを積む', go: () => { S.flags.change2 = 1; return {t: '今の会社で上を目指す。', e: {mind: 3}}; }}]});
+E({id: 'e_agent2', age: 32, stage: '転職活動', title: '転職エージェントを使う？', when: () => S.flags.change2 && S.flags.target && !S.flags.agentAsked,
+  text: () => `目指すのは「${S.flags.target.n}」。${S.flags.consulFailNoAgent ? '\n前回は自己流で失敗している…。' : ''}`,
+  choices: () => [
+    {label: '転職エージェントを使う', sub: '書類添削・面接対策・年収交渉つき', go: () => { S.flags.agentAsked = 1; S.flags.agent2 = 1; return runChange(true, true); }},
+    {label: '使わずに自分で応募する', go: () => { S.flags.agentAsked = 1; return runChange(false, true); }},
+  ]});
+E({id: 'n_manager', age: 34, stage: '34歳', title: 'キャリアの方向性を決める', when: () => working() && !isConsul() && S.kind !== 'freeter',
+  text: () => '会社から「管理職にならないか」と打診された。',
+  choices: () => [
+    {label: '管理職になる', req: {com: 50}, go: () => { log('管理職に昇進'); const up = {gaishi: 1.35, big: 1.25, stable: 1.1}[S.kind] || 1.15; return {t: 'チームを率いる立場に。責任は重いが、年収も上がった。', e: {mind: -4, com: 3, income: Math.round(S.income * (up - 1))}}; }},
+    {label: 'スペシャリストの道を極める', req: {spec: 55}, go: () => { log('スペシャリストの道へ'); return {t: '専門性を武器に、社内外から頼られる存在に。', e: {spec: 6, income: Math.round(S.income * .15)}}; }},
+    {label: '起業する', req: {act: 65}, go: () => { const ok = R() < chance(S.p.act + S.p.spec + S.p.com, 160, 40, .1, .6); log(ok ? '起業して成功' : '起業するも苦戦'); return ok ? {t: '会社は急成長！ 役員報酬で年収は一気に跳ね上がった。', e: {act: 5}, extra: setJob('自分の会社（代表取締役）', 'owner', 1600), ok: 1} : {t: '資金繰りに苦しむ日々。役員報酬は最低限に…。', e: {mind: -6, money: -200}, extra: setJob('自分の会社（代表取締役）', 'owner', 350), ok: 0}; }},
+    {label: '今のまま現場で働く', go: () => ({t: '肩書きより、今の働き方を大事にした。', e: {mind: 5, income: 15}})},
+  ]});
+E({id: 'n_bottom', age: 31, stage: '31歳', title: '人生を立て直すラストチャンス', when: () => S.kind === 'freeter' || S.kind === 'black', text: () => '30代に入っても、生活は苦しいまま。何かを変えなければ。',
+  choices: () => [
+    {label: '転職エージェントに相談してみる', go: () => { log('エージェントに相談して正社員に'); S.flags.agentBottom = 1; return {t: '「未経験可」の求人を紹介してもらい、面接対策も手伝ってもらえた。\n正社員として採用！', e: {com: 5, bun: 3, mind: 6}, extra: setJob('中堅企業の正社員', 'mid', 380), ok: 1}; }},
+    {label: '自力で求人を探す', go: () => R() < .35 ? (log('自力で正社員に'), {t: '数十社に応募し、ようやく1社から内定。', e: {mind: 4}, extra: setJob('中小企業の正社員', 'small', 320), ok: 1}) : ({t: '書類選考で落ち続けた…。', e: {mind: -8}, ok: 0})},
+    {label: 'このまま流れに身をまかせる', go: () => ({t: '大きな変化はないまま、日々が過ぎていく。', e: {mind: -3}})},
+  ]});
+
+/* ---- ランダムな人生イベント ---- */
+const LIFE = [
+  {title: '結婚の話が出た', text: '付き合って3年。そろそろ…という空気が漂っている。', ch: [
+    {label: '結婚する', go: () => (log('結婚'), {t: 'おめでとう！ 結婚式とご祝儀で出費はかさんだが、幸せいっぱいだ。', e: {money: -150, mind: 12}})},
+    {label: '仕事が落ち着くまで待ってもらう', go: () => ({t: '相手は少し寂しそうだった。', e: {mind: -3, spec: 3}})}]},
+  {title: '体調に異変が', when: () => S.p.hp < 40, text: '最近、朝起きるのがつらい。病院に行くと「働きすぎですね」と言われた。', ch: [
+    {label: 'しばらく休職する', go: () => (log('体調を崩して休職'), {t: '3ヶ月休んで回復した。その間の給料は減ってしまった。', e: {hp: 20, mind: 8, money: -80, income: -Math.round(S.income * .1)}})},
+    {label: '無理して働き続ける', go: () => ({t: 'なんとか乗り切ったが、ダメージは蓄積している。', e: {hp: -10, mind: -8}})}]},
+  {title: '投資を始める？', text: 'ネットで「新NISA」「仮想通貨」の話題を目にする。', ch: [
+    {label: 'インデックス投資でコツコツ', req: {money: 50}, go: () => ({t: '地味だけど着実に増えていった。', e: {money: 60}})},
+    {label: '仮想通貨に全力投資', req: {money: 30}, go: () => R() < .4 ? ({t: '価格が10倍に！ 億り人…とまではいかないが大儲け。', e: {money: 300, mind: 5}, ok: 1}) : ({t: '暴落して資産が半分に…。', e: {money: -Math.max(30, Math.round(S.money / 2)), mind: -6}, ok: 0})},
+    {label: '投資はしない', go: () => ({t: '現金が一番安心。', e: {mind: 2}})}]},
+  {title: '親が倒れたと連絡が', text: '実家から電話。父が入院したらしい。', ch: [
+    {label: 'しばらく実家に通う', go: () => ({t: '父は無事に回復。家族の大切さを改めて感じた。', e: {money: -60, mind: 4, hp: -4}})},
+    {label: '仕送りでサポートする', go: () => ({t: 'お金で支えることにした。', e: {money: -100}})}]},
+  {title: '同窓会のお知らせ', text: '高校の同窓会。昔のクラスメイトが集まる。', ch: [
+    {label: '参加する', go: () => R() < .5 ? ({t: '旧友から仕事の話をもらい、人脈が広がった。', e: {com: 5, mind: 3}}) : ({t: '同級生が年収2000万円と知り、ちょっと落ち込んだ。', e: {mind: -4, act: 3}})},
+    {label: '欠席する', go: () => ({t: '家でゆっくり過ごした。', e: {hp: 2}})}]},
+  {title: '宝くじを買ってみた', text: '年末ジャンボ。夢を買う。', ch: [
+    {label: '10枚買う', go: () => R() < .05 ? ({t: 'なんと100万円が当たった！', e: {money: 100, mind: 8}}) : ({t: '300円が当たった。', e: {money: -3}})},
+    {label: '買わない', go: () => ({t: '堅実が一番。', e: {}})}]},
+];
+[25, 29, 33].forEach((age, i) => E({id: 'life' + i, age, stage: '人生イベント', life: 1, when: () => working() && pendingLife(i)}));
+function pendingLife(i){
+  if (!S.flags['lifePick' + i]){
+    const used = Object.keys(S.flags).filter(k => k.startsWith('lifeUsed')).map(k => S.flags[k]);
+    const pool = LIFE.filter((x, j) => !used.includes(j) && (!x.when || x.when()));
+    if (!pool.length) return false;
+    const x = pick(pool); S.flags['lifePick' + i] = x; S.flags['lifeUsed' + i] = LIFE.indexOf(x);
+  }
+  return true;
+}
+
+/* ========== 進行 ========== */
+let cur = null, forced = null, curStage = '';
+function nextEvent(){
+  if (forced){ const e = EV.find(x => x.id === forced); forced = null; if (e && (!e.when || e.when())) return e; }
+  // まだのイベントのうち、条件を満たす一番若い年齢のもの（同じ年齢なら定義順）
+  const c = EV.map((e, i) => [e, i]).filter(([e]) => !S.done.has(e.id) && e.age >= S.age - 2 && !e.id.startsWith('e_agent') && (!e.when || e.when()));
+  c.sort((a, b) => a[0].age - b[0].age || a[1] - b[1]);
+  return c.length ? c[0][0] : null;
+}
+function ageTo(a){
+  if (a <= S.age) return;
+  for (let y = S.age + 1; y <= a; y++){
+    if (S.income) S.money += Math.round(S.income * .12);
+    if (y >= 18 && S.job) S.incomes.push([y, S.income]);
+    // 年齢とともに少しずつ伸びる
+    if (y <= 22){ S.p.bun = clamp(S.p.bun + 1, 0, 100); S.p.ri = clamp(S.p.ri + 1, 0, 100); }
+    if (S.job && S.kind !== 'freeter') S.p.spec = clamp(S.p.spec + 2, 0, 100);
+    // 毎年の昇給（会社の種類で差がつく）
+    if (y >= 20 && S.job){ const r = {big: .035, gaishi: .05, stable: .02, mid: .025, small: .015, owner: .03, black: .01, freeter: 0, consul: .02}[S.kind] || .02; S.income = Math.round(S.income * (1 + r)); }
+    if (y >= 30) S.p.hp = clamp(S.p.hp - 1, 0, 100);
+  }
+  S.age = a;
+}
+function play(){
+  // 体力・精神力が尽きたら強制イベント
+  if (S.job && (S.p.hp <= 8 || S.p.mind <= 8) && !S.flags.breakdown){ S.flags.breakdown = 1; return breakdown(); }
+  const e = nextEvent();
+  if (!e){ ageTo(35); return ending(); }
+  ageTo(Math.max(S.age, e.age));
+  cur = e; S.done.add(e.id);
+  if (e.life){ const x = S.flags['lifePick' + e.id.slice(4)]; drawEvent({stage: e.stage, title: x.title, text: x.text, choices: x.ch}); return; }
+  drawEvent({stage: e.stage, title: e.title, text: typeof e.text === 'function' ? e.text() : e.text, choices: e.choices()});
+}
+function breakdown(){
+  drawEvent({stage: '限界', title: '心と体が限界を迎えた', text: '朝、ベッドから起き上がれなくなった。医師から休職をすすめられた。', choices: [
+    {label: '休職してしっかり休む', go: () => (log('心身の不調で休職'), {t: '半年間の休職。回復はしたが、キャリアと収入には傷がついた。', e: {hp: 30, mind: 30, income: -Math.round(S.income * .2), money: -100}, ok: 0})},
+    {label: '退職して人生をリセット', go: () => (log('心身の不調で退職'), {t: '会社を辞めた。しばらくはアルバイトで暮らす。', e: {hp: 35, mind: 35}, extra: setJob('フリーター（療養中）', 'freeter', 180), ok: 0})},
+  ]});
+}
+
+/* ========== 画面 ========== */
+function hud(){
+  const p = S.p;
+  $('hud').innerHTML = `<div class="row1"><span class="age">${S.age}歳</span><span class="stg">${esc(curStage)}</span>
+    <span class="money">年収 <b>${S.income ? S.income.toLocaleString() + '万円' : '—'}</b><br>所持金 ${S.money.toLocaleString()}万円</span></div>
+    <div class="bars">${Object.keys(PN).map(k => `<div class="bar"><span>${PN[k]}<b>${p[k]}</b></span><i><b style="width:${p[k]}%"></b></i></div>`).join('')}
+    <div class="bar"><span>専門<b style="font-size:9px">${esc(GENRES[S.genre].split('・')[0])}</b></span></div></div>
+    <div class="job">💼 ${S.job ? esc(S.job.name) : S.age < 18 ? '学生' : S.edu === 'top' ? '難関大学生' : S.edu === 'mid' ? '大学生' : S.edu === 'senmon' ? '専門学校生' : '進路検討中'}</div>`;
+}
+function meets(req){
+  if (!req) return [true, ''];
+  for (const [k, v] of Object.entries(req)){
+    const have = k === 'money' ? S.money : S.p[k];
+    if (have < v) return [false, `🔒 ${k === 'money' ? '所持金' : PN[k]}${v}${k === 'money' ? '万円' : ''}以上で選べる`];
+  }
+  return [true, ''];
+}
+function drawEvent(ev){
+  curStage = ev.stage;
+  hud();
+  const chs = ev.choices;
+  $('evBox').innerHTML = `<div class="tag">${S.age}歳・${esc(ev.stage)}</div><h2>${esc(ev.title)}</h2><p>${esc(ev.text)}</p><div id="chs"></div>`;
+  $('chs').innerHTML = chs.map((c, i) => {
+    const [ok, why] = meets(c.req);
+    let odds = '';
+    const pr = c.stars != null ? c.stars : c.odds ? c.odds() : null;
+    if (pr != null && ok){
+      if (c.stars != null) odds = `<span class="odds" style="background:#eef3fb;color:#1565c0">${'★'.repeat(Math.max(1, Math.ceil(pr * 5)))}${'☆'.repeat(5 - Math.max(1, Math.ceil(pr * 5)))}</span>`;
+      else { const [l, bg, fg] = oddsLabel(pr); odds = `<span class="odds" style="background:${bg};color:${fg}">成功率 ${l}</span>`; }
+    }
+    return `<button class="ch${ok ? '' : ' lock'}" data-i="${i}" ${ok ? '' : 'disabled'}>${odds}<b>${esc(c.label)}</b>${c.sub ? `<small style="color:var(--mut)">${esc(c.sub)}</small>` : ''}${ok ? '' : `<small>${why}</small>`}</button>`;
+  }).join('');
+  $('chs').querySelectorAll('.ch:not(.lock)').forEach(b => b.onclick = () => choose(chs[+b.dataset.i]));
+  window.scrollTo(0, 0);
+}
+function choose(c){
+  const r = c.go() || {};
+  const ch = apply(r.e).concat(r.extra || []);
+  if (r.next) forced = r.next;
+  hud();
+  const cls = r.ok === 1 ? 'ok' : r.ok === 0 ? 'ng' : 'nt';
+  $('chs').innerHTML = `<div class="res ${cls}">${esc(r.t || '')}${ch.length ? `<div class="chips">${ch.filter(x => x[1]).map(([n, v, u]) => `<span class="chip ${v > 0 ? 'up' : 'dn'}">${n} ${v > 0 ? '+' : ''}${v.toLocaleString()}${u || ''}</span>`).join('')}</div>` : ''}</div>
+    <button class="btn" id="nextBtn">${S.age >= 34 && !forced ? '35歳の自分を見る' : 'つぎへ'}</button>`;
+  $('nextBtn').onclick = play;
+}
+
+/* ========== エンディング ========== */
+function ending(){
+  const inc = S.income;
+  if (!S.incomes.length || S.incomes[S.incomes.length - 1][0] !== 35) S.incomes.push([35, inc]);
+  const tiers = [[1500, '人生の勝ち組・トップ層'], [1000, '年収1000万プレイヤー'], [700, '堅実なキャリアの持ち主'], [450, '平均的なサラリーマン人生'], [0, 'ここからが本当の勝負']];
+  $('eInc').textContent = inc ? `${inc.toLocaleString()}万円` : '—';
+  $('eTtl').textContent = tiers.find(t => inc >= t[0])[1];
+  $('eGoal').textContent = inc >= 1000 ? `🎉 目標の年収1000万円を達成！（${S.job ? S.job.name : ''}）` : `目標の年収1000万円まで、あと${(1000 - inc).toLocaleString()}万円（${S.job ? S.job.name : ''}）`;
+  // 成功要因・ヒント
+  const f = [];
+  if (S.flags.consulSuccess && inc >= 1000){
+    f.push(`<div class="factor main"><b class="h">🏆 人生の成功要因：コンサルへの転職</b>${S.flags.consulAge}歳でのコンサル転職が、あなたの人生を大きく変えました。問題解決力・資料作成力・経営層と話す力が短期間で鍛えられ、その後のキャリアの選択肢と年収レンジが一気に広がりました。${S.flags.consulAgent ? '<br>転職エージェントのサポートで、内定と年収交渉もうまくいきました。' : ''}</div>`);
+  } else if (S.flags.consulSuccess){
+    f.push(`<div class="factor main"><b class="h">💡 コンサル転職で、年収の土台ができた</b>コンサルでの経験は、この先のキャリアでも大きな武器になります。40代でさらに伸びる可能性も十分です。</div>`);
+  }
+  if (S.flags.consulFailNoAgent && !S.flags.consulSuccess){
+    f.push(`<div class="factor hint"><b class="h">💡 ヒント：転職エージェントを使っていたら…？</b>コンサル転職に自己流で挑戦し、不合格になりました。コンサルの選考は、ケース面接など独特の対策が必要です。転職エージェントの書類添削や面接対策を使うと、合格率も年収もぐっと上がります。次の人生では、使ってみては？</div>`);
+  } else if (!S.flags.consulTried && inc < 1000){
+    f.push(`<div class="factor hint"><b class="h">💡 ヒント：転職の選択肢を広げてみよう</b>年収を大きく上げる人の多くは、どこかで思い切った転職をしています。コンサルや外資など、次の人生では違う道も試してみては？</div>`);
+  }
+  if (!S.flags.consulSuccess && inc >= 1000){
+    f.push(`<div class="factor main"><b class="h">🏆 人生の成功要因</b>${S.kind === 'owner' ? '起業という大きな決断が実を結びました。' : S.kind === 'gaishi' ? '外資系企業で実力を発揮し、年収を大きく伸ばしました。' : 'コツコツ積み上げた専門性と社内での評価が、年収1000万円につながりました。'}</div>`);
+  }
+  $('eFactors').innerHTML = f.join('');
+  // 年収グラフ
+  chart(S.incomes);
+  $('eTl').innerHTML = S.log.map(([a, t]) => `<li><span>${a}歳</span>${esc(t)}</li>`).join('') || '<li>大きな分かれ道はなかった</li>';
+  $('eBars').innerHTML = barsHtml(true);
+  $('ctaBtn').href = LP_URL;
+  show('s-end');
+}
+function chart(pts){
+  const W = 320, H = 170, L = 34, B = 22, T = 10;
+  if (!pts.length){ $('eChart').innerHTML = ''; return; }
+  const a0 = Math.min(...pts.map(p => p[0]), 22), a1 = 35;
+  const max = Math.max(1100, ...pts.map(p => p[1]));
+  const x = a => L + (a - a0) / (a1 - a0 || 1) * (W - L - 20), y = v => T + (1 - v / max) * (H - T - B);
+  let s = '';
+  [0, 500, 1000, 1500, 2000].filter(v => v <= max).forEach(v => { s += `<line x1="${L}" x2="${W - 8}" y1="${y(v)}" y2="${y(v)}" stroke="${v === 1000 ? '#f5b400' : '#e5e9f0'}" stroke-width="${v === 1000 ? 1.5 : 1}" ${v === 1000 ? 'stroke-dasharray="4 3"' : ''}/><text x="${L - 4}" y="${y(v) + 3}" font-size="9" text-anchor="end" fill="#667085">${v}</text>`; });
+  for (let a = Math.ceil(a0 / 5) * 5; a <= a1; a += 5) s += `<text x="${x(a)}" y="${H - 6}" font-size="9" text-anchor="middle" fill="#667085">${a}歳</text>`;
+  const d = pts.map((p, i) => `${i ? 'L' : 'M'}${x(p[0]).toFixed(1)},${y(p[1]).toFixed(1)}`).join('');
+  s += `<path d="${d}" fill="none" stroke="#1565c0" stroke-width="2.5" stroke-linejoin="round"/>`;
+  pts.forEach(p => s += `<circle cx="${x(p[0])}" cy="${y(p[1])}" r="2.5" fill="#1565c0"/>`);
+  s += `<text x="${W - 10}" y="${y(1000) - 4}" font-size="9" text-anchor="end" fill="#b07d00">目標 1000万</text>`;
+  $('eChart').innerHTML = s;
+}
+
+/* ========== ボタン ========== */
+$('start').onclick = () => { qi = 0; ans = {}; drawQ(); show('s-quiz'); };
+$('toLife').onclick = () => { show('s-life'); play(); };
+$('retry').onclick = () => show('s-title');
+$('share').onclick = async () => {
+  const text = `人生転職シミュレーターの結果：35歳で年収${S.income.toLocaleString()}万円「${$('eTtl').textContent}」\n${location.href.startsWith('http') ? location.href : 'https://ogreeeen.github.io/life_simulator/'}`;
+  try { if (navigator.share){ await navigator.share({text}); return; } } catch(e){ if (e && e.name === 'AbortError') return; }
+  try { await navigator.clipboard.writeText(text); toast('結果をコピーしました'); } catch(e){ toast('コピーできませんでした'); }
+};
+window.onBack = () => { if (!$('s-title').classList.contains('on')) show('s-title'); };
+</script>
+</body>
+</html>
